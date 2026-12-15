@@ -215,7 +215,16 @@ ul.tips li{margin-bottom:6px}
         <button class="btn ghost sm" data-act="voltar">← Todas as trilhas</button>
         <button class="btn ghost sm" id="btnExcluirTrilha">Excluir trilha</button>
       </div>
-      <h2 id="detalheNome" style="margin-bottom:14px"></h2>
+      <div class="row" style="align-items:center; gap:12px; margin-bottom:14px">
+        <h2 id="detalheNome" style="margin:0; min-width:0; overflow-wrap:anywhere"></h2>
+        <button class="btn ghost sm" id="btnEditarNome">Editar nome</button>
+      </div>
+      <div id="formNome" class="row" style="gap:8px; margin-bottom:8px" hidden>
+        <input id="editarNome" maxlength="80" aria-label="Novo nome da trilha" style="flex:1; min-width:0">
+        <button class="btn sm" id="btnSalvarNome">Salvar</button>
+        <button class="btn ghost sm" id="btnCancelarNome">Cancelar</button>
+      </div>
+      <div class="status" id="statusNome"></div>
       <div class="continue">
         <div class="where">
           <small>Último vídeo aberto</small>
@@ -559,6 +568,31 @@ ul.tips li{margin-bottom:6px}
   $('#playerFechar').addEventListener('click', () => {
     $('#playerFrame').removeAttribute('src');
     $('#player').hidden = true;
+  });
+
+  // ---------- Editar o nome da trilha ----------
+  const statusNome = (msg, erro) => { const s = $('#statusNome'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
+  function fecharEdicaoNome() { $('#formNome').hidden = true; statusNome(''); }
+  $('#btnEditarNome').addEventListener('click', () => {
+    const t = trilhaAtual(); if (!t) return;
+    $('#editarNome').value = t.nome;
+    $('#formNome').hidden = false;
+    $('#editarNome').focus(); $('#editarNome').select();
+  });
+  function salvarNome() {
+    const t = trilhaAtual(); if (!t) return;
+    const nome = $('#editarNome').value.trim();
+    if (!nome) return statusNome('Dê um nome para a trilha.', true);
+    t.nome = nome;
+    fecharEdicaoNome();
+    renderTudo();
+    statusNome('Nome atualizado.');
+  }
+  $('#btnSalvarNome').addEventListener('click', salvarNome);
+  $('#btnCancelarNome').addEventListener('click', fecharEdicaoNome);
+  $('#editarNome').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); salvarNome(); }
+    if (e.key === 'Escape') fecharEdicaoNome();
   });
 
   // ---------- Criar, excluir e montar trilhas ----------

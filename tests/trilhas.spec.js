@@ -110,3 +110,35 @@ test('migra a lista antiga de vídeos para a trilha "Minha trilha"', async ({ pa
   await expect(page.locator('.trilha-card h3')).toHaveText(['Minha trilha']);
   await expect(page.locator('.trilha-card small')).toContainText('0 de 1 vídeos');
 });
+
+test('edita o nome da trilha e a mudança aparece na lista', async ({ page }) => {
+  await c.criarTrilha(page, 'Nome antigo');
+  await page.click('#btnEditarNome');
+  await page.fill('#editarNome', '  Cálculo II  ');
+  await page.click('#btnSalvarNome');
+  await expect(page.locator('#detalheNome')).toHaveText('Cálculo II');
+  await expect(page.locator('#statusNome')).toHaveText('Nome atualizado.');
+  await c.voltarParaTrilhas(page);
+  await expect(page.locator('.trilha-card h3')).toHaveText(['Cálculo II']);
+});
+
+test('o nome editado continua depois de recarregar', async ({ page }) => {
+  await c.criarTrilha(page, 'Antes');
+  await page.click('#btnEditarNome');
+  await page.fill('#editarNome', 'Depois');
+  await page.press('#editarNome', 'Enter');
+  await page.reload();
+  await c.voltarParaTrilhas(page);
+  await expect(page.locator('.trilha-card h3')).toHaveText(['Depois']);
+});
+
+test('nome vazio não é salvo e o cancelamento mantém o nome', async ({ page }) => {
+  await c.criarTrilha(page, 'Original');
+  await page.click('#btnEditarNome');
+  await page.fill('#editarNome', '   ');
+  await page.click('#btnSalvarNome');
+  await expect(page.locator('#statusNome')).toHaveText('Dê um nome para a trilha.');
+  await expect(page.locator('#detalheNome')).toHaveText('Original');
+  await page.click('#btnCancelarNome');
+  await expect(page.locator('#formNome')).toBeHidden();
+});
