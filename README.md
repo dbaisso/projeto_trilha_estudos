@@ -44,10 +44,15 @@ Tudo é salvo no `localStorage` do navegador em que a página está aberta. Não
 - Lembretes e o cronômetro só funcionam com a página aberta.
 - A IA não assiste aos vídeos. Os resumos e a lição usam os títulos, as anotações e os resumos que você escrever. Para resultados melhores, cole a transcrição do vídeo nas anotações.
 
+## Servidor local (importar playlists, transcrições e exercícios)
+
+A pasta `backend/` tem um servidor em Java que usa o yt-dlp e a API da Anthropic. Veja `backend/README.md`. Com o servidor rodando, o botão **Importar** na trilha e o botão **Buscar transcrição** na aba Resumos passam a funcionar.
+
 ## Estrutura
 
 ```
 index.html   aplicação completa (HTML, CSS e JavaScript em um único arquivo)
+backend/     servidor local em Java para o yt-dlp e a IA (opcional)
 README.md    este arquivo
 LICENSE      licença do projeto
 ```

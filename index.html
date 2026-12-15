@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trilha de estudo</title>
-<meta name="claude:search" content="Painel pessoal de estudo para várias playlists do YouTube ao mesmo tempo. Cada trilha tem seu próprio progresso, tópicos recolhíveis e botão para continuar de onde parou. Inclui cronômetro de foco, lembretes diários, resumos e palavras-chave, lição de casa gerada por IA e tutor. Visual sóbrio, títulos serifados e números em monoespaçado.">
+<meta name="claude:search" content="Painel pessoal de estudo para várias playlists do YouTube ao mesmo tempo. Cada trilha tem seu próprio progresso, tópicos recolhíveis e botão para continuar de onde parou. Inclui cronômetro de foco, lembretes diários, resumos e palavras-chave ligados ao tutor, geração de exercícios por IA e tutor para lição de casa. Visual sóbrio, títulos serifados e números em monoespaçado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -81,7 +81,7 @@ label{display:grid; gap:4px; color:var(--muted); font-size:13px}
 header.top{display:flex; gap:20px; align-items:flex-end; justify-content:space-between; margin-bottom:22px}
 .top .sub{margin-top:6px; font-size:14px; display:block}
 
-/* Quadrado de progresso: a borda é preenchida conforme a porcentagem (pathLength = 100). */
+/* Quadrado de progresso (geral, no topo). */
 .ring{position:relative; width:120px; height:120px; flex:none}
 .ring.sm{width:92px; height:92px}
 .ring svg{width:100%; height:100%; overflow:visible}
@@ -225,6 +225,13 @@ ul.tips li{margin-bottom:6px}
       <details class="section" id="montar" style="margin-top:24px">
         <summary style="cursor:pointer; font-weight:500">Montar ou substituir esta trilha</summary>
         <div class="stack" style="margin-top:14px">
+          <div class="row" style="align-items:flex-end">
+            <label style="flex:1; min-width:200px">Importar playlist (servidor local)
+              <input id="linkPlaylist" placeholder="https://www.youtube.com/playlist?list=..." autocomplete="off">
+            </label>
+            <button class="btn ghost" id="btnImportar">Importar</button>
+          </div>
+          <div class="status" id="statusImport"></div>
           <p class="muted">Uma linha por vídeo, no formato <code>Título | link</code>. Linhas só com texto e começando com <code>#</code> viram tópicos, por exemplo <code># Álgebra</code>.</p>
           <textarea id="entrada" rows="8" placeholder="# Introdução&#10;Aula 1: o que é função | https://www.youtube.com/watch?v=...&#10;Aula 2: domínio | https://youtu.be/..."></textarea>
           <div class="row">
@@ -302,6 +309,7 @@ ul.tips li{margin-bottom:6px}
       <div class="row">
         <button class="btn" id="btnSalvarAgenda">Salvar agenda</button>
         <button class="btn ghost" id="btnPermissao">Ativar notificações</button>
+        <button class="btn ghost" id="btnTestarSom">Testar som do alarme</button>
       </div>
       <p class="muted" id="proximo"></p>
       <p class="muted" style="font-size:13px">Os lembretes disparam enquanto esta página estiver aberta no navegador. Com a página fechada, nenhum aviso sai.</p>
@@ -336,9 +344,11 @@ ul.tips li{margin-bottom:6px}
       <p class="muted">Pergunte sobre qualquer assunto. O tutor explica passo a passo e pede que você tente antes de dar a resposta final.</p>
       <div class="stack" style="padding-bottom:22px; border-bottom:1px solid var(--rule)">
         <h2 style="margin:0">Lição de casa dos vídeos</h2>
+        <p class="muted" style="margin:0">Usa os resumos e as palavras-chave que você escreveu na aba Resumos. Quanto mais completos, melhores os exercícios.</p>
         <div class="row" style="align-items:flex-end">
           <label style="flex:1; min-width:180px">Base
             <select id="licaoVideos">
+              <option value="resumos">Vídeos com resumo e palavras-chave</option>
               <option value="concluidos">Vídeos concluídos</option>
               <option value="ultimo">Último vídeo aberto</option>
             </select>
@@ -408,14 +418,6 @@ ul.tips li{margin-bottom:6px}
   };
   const topicosDe = t => new Set(t.videos.map(v => v.topic)).size;
 
-  // Quadrado de progresso reutilizável (geral no topo e de cada trilha).
-  function quad(pct, cls) {
-    return `<div class="ring ${cls || ''}"><svg viewBox="0 0 120 120">
-      <rect class="track" x="6" y="6" width="108" height="108" rx="2" fill="none" stroke-width="8"></rect>
-      <rect class="fill" x="6" y="6" width="108" height="108" rx="2" fill="none" stroke-width="8" pathLength="100" stroke-dasharray="${pct} 100"></rect>
-    </svg><div class="pct">${pct}%</div></div>`;
-  }
-
   // Círculo de progresso para cada trilha (começa no topo e preenche no sentido horário).
   function circ(pct) {
     return `<div class="ring sm"><svg viewBox="0 0 120 120" style="transform:rotate(-90deg)">
@@ -427,10 +429,11 @@ ul.tips li{margin-bottom:6px}
   const ICONE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6"/></svg>`;
 
   // ---------- Abas ----------
-  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    ['trilha','foco','agenda','resumos','tutor'].forEach(t => { $('#tab-' + t).hidden = t !== b.dataset.tab; });
-  }));
+  function irParaAba(nome) {
+    document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.tab === nome)));
+    ['trilha','foco','agenda','resumos','tutor'].forEach(t => { $('#tab-' + t).hidden = t !== nome; });
+  }
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => irParaAba(b.dataset.tab)));
 
   // ---------- Cabeçalho ----------
   function renderRing() {
@@ -531,6 +534,7 @@ ul.tips li{margin-bottom:6px}
     $('#novaNome').value = '';
     renderTudo();
   });
+  $('#novaNome').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnNova').click(); });
 
   // Dois cliques para ações que apagam dados.
   function armar(btn, confirma, original, acao) {
@@ -586,6 +590,24 @@ ul.tips li{margin-bottom:6px}
     renderTudo();
   }));
 
+  // ---------- Importar playlist pelo servidor local (backend/) ----------
+  const SERVIDOR = 'http://127.0.0.1:8787';
+  const statusImp = (msg, erro) => { const s = $('#statusImport'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
+  $('#btnImportar').addEventListener('click', async () => {
+    const link = $('#linkPlaylist').value.trim();
+    if (!link) return statusImp('Cole o link da playlist.', true);
+    statusImp('Buscando a playlist no servidor...');
+    try {
+      const r = await fetch(`${SERVIDOR}/api/playlist?url=${encodeURIComponent(link)}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.erro || 'erro ao buscar a playlist');
+      $('#entrada').value = j.videos.map(v => `${v.titulo} | ${v.url}`).join('\n');
+      statusImp(`${j.videos.length} vídeo(s) de "${j.titulo}" carregados. Confira e clique em Adicionar.`);
+    } catch (err) {
+      statusImp('Não consegui importar: ' + err.message + '. Rode o servidor da pasta backend/ primeiro.', true);
+    }
+  });
+
   // ---------- Agenda e lembretes ----------
   const notifOK = typeof Notification !== 'undefined';
   let diasSel = new Set(S.schedule.days);
@@ -632,6 +654,46 @@ ul.tips li{margin-bottom:6px}
     $('#proximo').className = 'muted';
   }
 
+  // ---------- Som e atenção do alarme ----------
+  let audioCtx = null;
+  // Navegadores só tocam som depois de um clique, então liberamos no primeiro toque na página.
+  function liberarSom() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+  }
+  document.addEventListener('click', liberarSom);
+  function tocarAlarme() {
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const s = t0 + i * 0.5;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(0.3, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.4);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(s); o.stop(s + 0.45);
+    }
+  }
+  $('#btnTestarSom').addEventListener('click', () => { liberarSom(); tocarAlarme(); });
+  // O título da aba pisca até a pessoa voltar para a página.
+  const TITULO = document.title;
+  let piscaTitulo = null;
+  function pararAtencao() { clearInterval(piscaTitulo); piscaTitulo = null; document.title = TITULO; }
+  function chamarAtencao() {
+    pararAtencao();
+    let alterna = false;
+    piscaTitulo = setInterval(() => {
+      document.title = alterna ? TITULO : 'Hora de estudar';
+      alterna = !alterna;
+    }, 1000);
+    setTimeout(pararAtencao, 60000);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pararAtencao(); });
+
   // Lembrete a cada 20 s, com trava para não repetir no mesmo minuto.
   function remind() {
     const lista = todos();
@@ -645,8 +707,14 @@ ul.tips li{margin-bottom:6px}
     fechar.addEventListener('click', () => banner.remove());
     banner.appendChild(fechar);
     $('#tab-trilha').prepend(banner);
+    tocarAlarme();
+    chamarAtencao();
     if (notifOK && Notification.permission === 'granted') {
-      try { new Notification('Hora de estudar', { body: corpo }); } catch (e) {}
+      try {
+        const n = new Notification('Hora de estudar', { body: corpo, tag: 'estudo' });
+        // Clicar na notificação traz a página para a frente e abre a aba Trilhas.
+        n.onclick = () => { window.focus(); irParaAba('trilha'); pararAtencao(); n.close(); };
+      } catch (e) {}
     }
   }
   setInterval(() => {
@@ -688,18 +756,59 @@ ul.tips li{margin-bottom:6px}
         <button class="btn" id="btnSalvarVideo">Salvar</button>
         <button class="btn ghost" id="btnIAVideo">Gerar resumo com IA</button>
       </div>
+      <div class="row">
+        <button class="btn ghost" id="btnExercicios">Gerar exercícios deste vídeo</button>
+        <button class="btn ghost" id="btnPerguntarTutor">Perguntar ao tutor sobre este resumo</button>
+        <button class="btn ghost" id="btnTranscricao">Buscar transcrição</button>
+      </div>
       <div class="status" id="statusVideo"></div>
-      <p class="muted" style="font-size:13px">A IA não assiste ao vídeo. Ela usa o título e as suas anotações. Escreva mais anotações para um resumo melhor.</p>`;
+      <p class="muted" style="font-size:13px">A IA não assiste ao vídeo. Ela usa o título, as suas anotações, o resumo e as palavras-chave. Escreva mais anotações para um resultado melhor.</p>`;
   }
   $('#selVideo').addEventListener('change', renderEditor);
+  // Salva o que está nos campos antes de usar em outras partes (exercícios, tutor, IA).
+  function lerCampos(v) {
+    if ($('#fNotas')) v.notes = $('#fNotas').value;
+    if ($('#fResumo')) v.summary = $('#fResumo').value;
+    if ($('#fChaves')) v.keywords = $('#fChaves').value;
+    save();
+  }
   $('#editorVideo').addEventListener('click', async e => {
     const v = find($('#selVideo').value); if (!v) return;
+    if (e.target.id === 'btnExercicios') {
+      lerCampos(v);
+      licaoForcada = [v];
+      irParaAba('tutor');
+      $('#btnLicao').click();
+      return;
+    }
+    if (e.target.id === 'btnPerguntarTutor') {
+      lerCampos(v);
+      irParaAba('tutor');
+      $('#pergunta').value = `Explique o conteúdo do vídeo "${v.title}" (tópico: ${v.topic}). Resumo que eu escrevi: ${v.summary || '(sem resumo)'}. Palavras-chave: ${v.keywords || '(nenhuma)'}. Me ajude a entender os pontos principais.`;
+      $('#pergunta').focus();
+      return;
+    }
+    if (e.target.id === 'btnTranscricao') {
+      lerCampos(v);
+      const st = $('#statusVideo');
+      const id = (v.url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1];
+      if (!id) { st.className = 'status err'; st.textContent = 'Não encontrei o ID do vídeo no link.'; return; }
+      st.className = 'status'; st.textContent = 'Buscando transcrição no servidor...';
+      try {
+        const r = await fetch(`${SERVIDOR}/api/transcricao?id=${id}`);
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.erro || 'falha');
+        v.notes = (v.notes ? v.notes + '\n\n' : '') + 'Transcrição:\n' + j.texto;
+        save(); renderEditor(); $('#statusVideo').textContent = 'Transcrição adicionada às anotações.';
+      } catch (err) { st.className = 'status err'; st.textContent = 'Não consegui buscar a transcrição: ' + err.message; }
+      return;
+    }
     if (e.target.id === 'btnSalvarVideo') {
-      v.notes = $('#fNotas').value; v.summary = $('#fResumo').value; v.keywords = $('#fChaves').value;
-      save(); renderVista(); $('#statusVideo').textContent = 'Salvo.';
+      lerCampos(v);
+      renderVista(); $('#statusVideo').textContent = 'Salvo.';
     }
     if (e.target.id === 'btnIAVideo') {
-      v.notes = $('#fNotas').value;
+      lerCampos(v);
       const st = $('#statusVideo');
       st.className = 'status'; st.textContent = 'Gerando...';
       const prompt = `Vídeo: "${v.title}" (tópico: ${v.topic}).
@@ -810,7 +919,8 @@ PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
   });
   $('#btnLimparChat').addEventListener('click', () => { S.tutor = []; save(); renderChat(); });
 
-  // ---------- Lição de casa (a partir dos vídeos) ----------
+  // ---------- Lição de casa (a partir dos vídeos e resumos) ----------
+  let licaoForcada = null;
   function renderLicao() {
     const box = $('#licaoOut');
     if (!S.licao) { box.innerHTML = ''; return; }
@@ -822,22 +932,29 @@ PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
     const st = $('#statusLicao');
     const modo = $('#licaoVideos').value;
     const escopo = trilhaAtual() ? trilhaAtual().videos : todos();
-    const base = modo === 'ultimo' ? [find(S.lastId)].filter(Boolean) : escopo.filter(v => v.done);
+    let base;
+    if (licaoForcada) { base = licaoForcada; licaoForcada = null; }
+    else if (modo === 'ultimo') base = [find(S.lastId)].filter(Boolean);
+    else if (modo === 'resumos') base = escopo.filter(v => v.summary || v.keywords);
+    else base = escopo.filter(v => v.done);
     if (!base.length) {
       st.className = 'status err';
-      st.textContent = modo === 'ultimo' ? 'Abra um vídeo da trilha primeiro.' : 'Marque pelo menos um vídeo como concluído.';
+      st.textContent = modo === 'ultimo' ? 'Abra um vídeo da trilha primeiro.'
+        : modo === 'resumos' ? 'Escreva o resumo ou as palavras-chave de pelo menos um vídeo na aba Resumos.'
+        : 'Marque pelo menos um vídeo como concluído.';
       return;
     }
     let qtd = parseInt($('#licaoQtd').value, 10);
     if (!isFinite(qtd)) qtd = 15;
     qtd = Math.min(20, Math.max(10, qtd));
     $('#licaoQtd').value = qtd;
-    const lista = base.map(v => `- ${v.title} (tópico: ${v.topic})${v.notes ? '. Anotações do aluno: ' + v.notes : ''}${v.summary ? '. Resumo: ' + v.summary : ''}`).join('\n');
+    const lista = base.map(v => `- ${v.title} (tópico: ${v.topic})${v.notes ? '. Anotações do aluno: ' + v.notes : ''}${v.summary ? '. Resumo do aluno: ' + v.summary : ''}${v.keywords ? '. Palavras-chave: ' + v.keywords : ''}`).join('\n');
     const prompt = `Crie uma lição de casa com exatamente ${qtd} exercícios em português, com base nos vídeos abaixo.
 Regras:
+- Use os resumos e as palavras-chave do aluno como base principal. Os exercícios devem cobrir os conceitos que eles citam.
 - Misture os tipos: cálculo direto, interpretação de conceito, aplicação em problema e um ou dois desafios.
 - Em ordem crescente de dificuldade. Numere de 1 a ${qtd}.
-- Use apenas o que os títulos, anotações e resumos indicam. Se faltar detalhe, cubra o conceito do título.
+- Use apenas o que os títulos, anotações, resumos e palavras-chave indicam. Se faltar detalhe, cubra o conceito do título.
 - Não escreva as respostas nos exercícios.
 Depois dos exercícios, escreva uma linha com exatamente "GABARITO:" e, em seguida, uma linha por exercício com a resposta curta.
 Vídeos:
@@ -893,6 +1010,7 @@ ${lista}`;
   }
   function avisoFoco(msg) {
     $('#focoAviso').textContent = msg;
+    tocarAlarme();
     if (notifOK && Notification.permission === 'granted') {
       try { new Notification('Cronômetro de estudo', { body: msg }); } catch (e) {}
     }
@@ -944,7 +1062,6 @@ ${lista}`;
   }, 1000);
 
   // ---------- Início ----------
-  $('#novaNome').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnNova').click(); });
   $('#focoDica').textContent = PRESETS[T.modo].dica;
   renderTudo();
   renderLicao();
