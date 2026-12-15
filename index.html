@@ -169,6 +169,10 @@ ul.tips li{margin-bottom:6px}
   nav.tabs{gap:16px}
   .msg{max-width:95%}
 }
+/* Player fixo: aparece só onde o YouTube pode ser incorporado (GitHub Pages ou computador local). */
+#player{position:fixed; right:16px; bottom:16px; width:min(420px, calc(100vw - 32px)); z-index:30; background:var(--bg); border:1px solid var(--rule); border-radius:6px; padding:10px; box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#player .frame{position:relative; aspect-ratio:16/9; width:100%}
+#player iframe{position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:4px; background:#000}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -372,6 +376,16 @@ ul.tips li{margin-bottom:6px}
       <div class="status" id="statusTutor"></div>
     </div>
   </section>
+  <aside id="player" hidden aria-label="Player do vídeo">
+    <div class="row" style="justify-content:space-between; gap:10px; margin-bottom:8px">
+      <small id="playerTitulo" style="min-width:0; overflow-wrap:anywhere; color:var(--ink)"></small>
+      <button class="btn ghost sm" id="playerFechar">Fechar</button>
+    </div>
+    <div class="frame">
+      <iframe id="playerFrame" title="Vídeo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <a id="playerAbrir" class="btn ghost sm" target="_blank" rel="noopener" style="margin-top:8px">Não abriu? Abrir no YouTube</a>
+  </aside>
 </main>
 
 <script>
@@ -508,6 +522,11 @@ ul.tips li{margin-bottom:6px}
     if (e.target.closest('[data-act="voltar"]')) { S.ativa = null; renderTudo(); return; }
     const link = e.target.closest('a[data-act="abrir"]');
     if (link) {
+      // Clique normal toca no player fixo; Ctrl/Cmd/Shift ou botão do meio seguem o link normalmente.
+      if (PLAYER_OK && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+        e.preventDefault();
+        tocarVideo(link.dataset.id);
+      }
       S.lastId = link.dataset.id;
       const t = trilhaDoVideo(link.dataset.id);
       if (t) t.lastId = link.dataset.id;
@@ -521,6 +540,25 @@ ul.tips li{margin-bottom:6px}
     v.done = el.checked;
     v.doneAt = v.done ? ymd(new Date()) : '';
     renderTudo();
+  });
+
+  // ---------- Player fixo ----------
+  // O YouTube só aceita incorporação fora do claude.ai (ali a página bloqueia).
+  const PLAYER_OK = location.protocol === 'file:' || /(^|\.)github\.io$/.test(location.hostname)
+    || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  function tocarVideo(uid) {
+    const v = find(uid);
+    if (!v) return;
+    const yt = (v.url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1];
+    if (!yt) return;
+    $('#playerTitulo').textContent = v.title;
+    $('#playerAbrir').href = `https://www.youtube.com/watch?v=${yt}`;
+    $('#playerFrame').src = `https://www.youtube.com/embed/${yt}?autoplay=1&rel=0`;
+    $('#player').hidden = false;
+  }
+  $('#playerFechar').addEventListener('click', () => {
+    $('#playerFrame').removeAttribute('src');
+    $('#player').hidden = true;
   });
 
   // ---------- Criar, excluir e montar trilhas ----------
@@ -604,7 +642,7 @@ ul.tips li{margin-bottom:6px}
       $('#entrada').value = j.videos.map(v => `${v.titulo} | ${v.url}`).join('\n');
       statusImp(`${j.videos.length} vídeo(s) de "${j.titulo}" carregados. Confira e clique em Adicionar.`);
     } catch (err) {
-      statusImp('Não consegui importar: ' + err.message + '. Rode o servidor da pasta backend/ primeiro.', true);
+      statusImp('Não consegui importar: ' + err.message + '. Rode o servidor: abra a pasta backend e execute iniciar.sh (Linux/macOS) ou iniciar.bat (Windows).', true);
     }
   });
 

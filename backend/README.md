@@ -14,17 +14,16 @@ O servidor escuta só em `127.0.0.1`, então nada fica exposto na rede.
 2. **yt-dlp** instalado e no PATH (`yt-dlp --version`). Se estiver em outro lugar, defina `YTDLP=/caminho/do/yt-dlp`.
 3. Para a IA: uma chave da API da Anthropic em `ANTHROPIC_API_KEY`.
 
-## Como rodar
+## Como rodar (um comando)
 
-```bash
-cd backend
-javac -d out $(find src -name "*.java")
-ANTHROPIC_API_KEY=sua-chave java -cp out estudo.Main
-```
+- **Linux/macOS:** dentro da pasta `backend`, rode `./iniciar.sh`
+- **Windows:** dê dois cliques em `iniciar.bat` (ou rode no Prompt de Comando)
 
-O servidor sobe em `http://127.0.0.1:8787`. Para trocar a porta, use `PORTA=9000`. Para trocar o modelo, use `MODELO_IA=...` (padrão: `claude-haiku-5-5`).
+O script confere o Java, instala o yt-dlp com pip se ele não existir, compila e sobe o servidor em `http://127.0.0.1:8787`. Deixe a janela aberta enquanto estuda; para parar, use Ctrl+C.
 
-Teste rápido:
+Opções: `PORTA=9000 ./iniciar.sh` troca a porta (lembre de ajustar `SERVIDOR` no `index.html`). `ANTHROPIC_API_KEY=sua-chave ./iniciar.sh` habilita a geração de exercícios.
+
+Teste rápido, com o servidor no ar:
 
 ```bash
 curl http://127.0.0.1:8787/api/saude

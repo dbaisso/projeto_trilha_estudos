@@ -1,0 +1,70 @@
+const { test, expect } = require('@playwright/test');
+const c = require('./comum');
+
+// Relógio falso: permite avançar o tempo e disparar o lembrete sem esperar.
+const HORA_FIXA = new Date(2026, 11, 15, 10, 0, 0); // terça-feira
+
+test('o botão de testar som não gera erro na página', async ({ page }) => {
+  const erros = [];
+  page.on('pageerror', e => erros.push(e.message));
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.click('#btnTestarSom');
+  expect(erros).toEqual([]);
+});
+
+test('no horário marcado mostra o aviso, pisca o título e fecha com Ok', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '10:00');
+  for (const cb of await page.locator('#dias input').all()) await cb.check();
+  await page.click('#btnSalvarAgenda');
+
+  await page.clock.runFor(20_000); // o verificador roda a cada 20 s
+  await c.irAba(page, 'trilha');
+  await expect(page.locator('.banner')).toContainText('Hora de estudar.');
+
+  await page.clock.runFor(1_000);
+  await expect.poll(() => page.title()).toBe('Hora de estudar');
+
+  await page.click('.banner button');
+  await expect(page.locator('.banner')).toHaveCount(0);
+});
+
+test('o aviso não se repete dentro do mesmo minuto', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '10:00');
+  for (const cb of await page.locator('#dias input').all()) await cb.check();
+  await page.click('#btnSalvarAgenda');
+
+  await page.clock.runFor(20_000);
+  await page.clock.runFor(20_000);
+  await c.irAba(page, 'trilha');
+  await expect(page.locator('.banner')).toHaveCount(1);
+});
+
+test('fora do horário não aparece aviso', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '18:30');
+  await page.click('#btnSalvarAgenda');
+  await page.clock.runFor(60_000);
+  await c.irAba(page, 'trilha');
+  await expect(page.locator('.banner')).toHaveCount(0);
+});
+
+test('o cronômetro de foco registra o ciclo quando termina sozinho', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'foco');
+  await page.click('#focoBtn');
+  await page.clock.runFor(25 * 60 * 1000 + 2_000);
+  await expect(page.locator('#focoAviso')).toHaveText('Foco concluído. Pausa começando.');
+  await expect(page.locator('#focoFase')).toHaveText('Pausa');
+  await expect(page.locator('#focoCiclos')).toHaveText('1 ciclo(s) concluído(s) nesta sessão');
+  await expect(page.locator('#focoHoje')).toHaveText('Hoje: 25 min de foco em 1 ciclo(s).');
+});
