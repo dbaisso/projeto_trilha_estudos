@@ -327,6 +327,19 @@ ul.tips li{margin-bottom:6px}
       <p class="muted" id="proximo"></p>
       <p class="muted" style="font-size:13px">Os lembretes disparam enquanto esta página estiver aberta no navegador. Com a página fechada, nenhum aviso sai.</p>
     </div>
+
+    <div class="card" style="margin-top:20px">
+      <details id="detalheLog">
+        <summary style="cursor:pointer; font-weight:500">Registro de atividades</summary>
+        <p class="muted" style="font-size:13px">Cada clique, mudança e erro fica registrado aqui, com data e hora. O texto dos seus resumos e anotações não entra no registro.</p>
+        <div class="row" style="gap:8px; margin-bottom:10px">
+          <button class="btn ghost sm" id="btnBaixarLog">Baixar registro (.txt)</button>
+          <button class="btn ghost sm" id="btnLimparLog">Limpar registro</button>
+          <small class="num muted" id="contaLog"></small>
+        </div>
+        <ol id="logLista" class="num" style="font-size:12px; max-height:320px; overflow:auto; padding-left:20px; margin:0"></ol>
+      </details>
+    </div>
   </section>
 
   <!-- RESUMOS -->
@@ -412,7 +425,7 @@ ul.tips li{margin-bottom:6px}
   const defaults = () => ({
     trilhas: [], ativa: null, lastId: null,
     schedule: { time: '19:00', days: [1,2,3,4,5] },
-    lastNotified: '', dias: {}, foco: {}, tutor: [], licao: null
+    lastNotified: '', dias: {}, foco: {}, tutor: [], licao: null, log: []
   });
 
   // Estado por visualização: fica no navegador desta pessoa.
@@ -568,6 +581,48 @@ ul.tips li{margin-bottom:6px}
   $('#playerFechar').addEventListener('click', () => {
     $('#playerFrame').removeAttribute('src');
     $('#player').hidden = true;
+  });
+
+  // ---------- Registro de atividades ----------
+  // Guarda ações da própria página (cliques, mudanças, erros) com data e hora, no navegador desta pessoa.
+  // Por privacidade, não grava o texto digitado (anotações, resumos, perguntas).
+  const LIMITE_LOG = 1000;
+  function registrar(acao, detalhe) {
+    S.log = S.log || [];
+    S.log.push({ t: new Date().toISOString(), a: acao, d: detalhe || '' });
+    if (S.log.length > LIMITE_LOG) S.log = S.log.slice(-LIMITE_LOG);
+    save();
+    renderLog();
+  }
+  function rotulo(el) {
+    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return el.id || el.dataset.act || el.dataset.tab || el.getAttribute('aria-label') || txt || el.tagName.toLowerCase();
+  }
+  function renderLog() {
+    const lista = $('#logLista');
+    const itens = (S.log || []).slice(-200).reverse();
+    lista.innerHTML = itens.map(x => `<li>${esc(new Date(x.t).toLocaleString('pt-BR'))} · ${esc(x.a)}${x.d ? ' · ' + esc(x.d) : ''}</li>`).join('');
+    $('#contaLog').textContent = `${(S.log || []).length} registro(s)`;
+  }
+  document.addEventListener('click', e => {
+    const el = e.target.closest('button, a, summary, [data-tab], [data-abrir], [data-act]');
+    if (el) registrar('clique', rotulo(el));
+  }, true);
+  document.addEventListener('change', e => {
+    const el = e.target;
+    // Só o nome do campo, nunca o valor digitado.
+    registrar('mudança', rotulo(el) + (el.type === 'checkbox' ? (el.checked ? ' (marcado)' : ' (desmarcado)') : ''));
+  }, true);
+  window.addEventListener('error', e => registrar('erro', (e.message || '').slice(0, 120)));
+  $('#btnLimparLog').addEventListener('click', () => { S.log = []; save(); renderLog(); });
+  $('#btnBaixarLog').addEventListener('click', () => {
+    const linhas = (S.log || []).map(x => `${x.t}\t${x.a}\t${x.d}`);
+    const blob = new Blob([`Registro de atividades - Trilha de estudo\n` + linhas.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'registro-trilha-estudo.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   // ---------- Editar o nome da trilha ----------
@@ -1137,6 +1192,7 @@ ${lista}`;
   $('#focoDica').textContent = PRESETS[T.modo].dica;
   renderTudo();
   renderLicao();
+  renderLog();
 })();
 </script>
 </body>
