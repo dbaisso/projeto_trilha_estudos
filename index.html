@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trilha de estudo</title>
-<meta name="claude:search" content="Painel pessoal de estudo para várias playlists do YouTube ao mesmo tempo. Cada trilha tem seu próprio progresso, tópicos recolhíveis e botão para continuar de onde parou. Inclui cronômetro de foco, lembretes diários, resumos e palavras-chave ligados ao tutor, geração de exercícios por IA e tutor para lição de casa. Visual sóbrio, títulos serifados e números em monoespaçado.">
+<meta name="claude:search" content="Painel pessoal de estudo para várias playlists do YouTube ao mesmo tempo. Cada trilha tem seu próprio progresso, tópicos recolhíveis e botão para continuar de onde parou. Inclui cronômetro de foco, lembretes diários, anotações e palavras-chave ligadas ao tutor, geração de exercícios por IA e tutor para lição de casa. Visual sóbrio, títulos serifados e números em monoespaçado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -173,8 +173,18 @@ ul.tips li{margin-bottom:6px}
 #player{position:fixed; right:16px; bottom:16px; width:min(420px, calc(100vw - 32px)); z-index:30; background:var(--bg); border:1px solid var(--rule); border-radius:6px; padding:10px; box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #player .frame{position:relative; aspect-ratio:16/9; width:100%}
 #player iframe{position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:4px; background:#000}
+/* Popup de conclusão do dia */
+dialog#popupDia{border:1px solid var(--rule); border-radius:10px; padding:32px 28px; width:min(420px, calc(100vw - 32px)); background:var(--bg); color:var(--ink); box-shadow:0 18px 48px rgba(0,0,0,.28)}
+dialog#popupDia::backdrop{background:rgba(10,12,18,.55)}
+dialog#popupDia[open]{animation:subirPopup .35s ease-out}
+@keyframes subirPopup{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+#popupDia .selo{width:64px; height:64px; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round}
+#popupDia .selo circle{stroke:var(--action)}
+#popupDia .selo path{stroke:var(--progress)}
+#popupDia h2{margin:0; font-family:var(--serif)}
+#popupDia ul{list-style:none; margin:0; padding:0; font-size:14px; color:var(--muted); display:grid; gap:4px; max-height:160px; overflow:auto; width:100%}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important} dialog#popupDia[open]{animation:none}}
 </style>
 </head>
 <body>
@@ -191,7 +201,7 @@ ul.tips li{margin-bottom:6px}
     <button role="tab" data-tab="trilha" aria-selected="true">Trilhas</button>
     <button role="tab" data-tab="foco" aria-selected="false">Foco</button>
     <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
-    <button role="tab" data-tab="resumos" aria-selected="false">Resumos</button>
+    <button role="tab" data-tab="resumos" aria-selected="false">Anotações</button>
     <button role="tab" data-tab="tutor" aria-selected="false">Tutor</button>
   </nav>
 
@@ -207,6 +217,12 @@ ul.tips li{margin-bottom:6px}
       </div>
       <div class="status" id="statusNova"></div>
       <div id="cards"></div>
+      <div class="section stack" style="margin-top:24px">
+        <h2 style="margin:0">Hoje</h2>
+        <p class="muted" style="margin:0">Quando terminar os estudos do dia, conclua por aqui.</p>
+        <div class="row"><button class="btn" id="btnConcluirDia">Concluir estudos de hoje</button></div>
+        <div class="status" id="statusDia"></div>
+      </div>
     </div>
 
     <!-- Trilha aberta -->
@@ -299,7 +315,7 @@ ul.tips li{margin-bottom:6px}
       <h2>Outras técnicas</h2>
       <ul class="tips muted">
         <li><strong style="color:var(--ink); font-weight:500">Blocos de tempo:</strong> reserve horários fixos na agenda para cada matéria.</li>
-        <li><strong style="color:var(--ink); font-weight:500">Recuperação ativa:</strong> feche o vídeo e explique o conteúdo com as suas palavras antes de ler o resumo.</li>
+        <li><strong style="color:var(--ink); font-weight:500">Recuperação ativa:</strong> feche o vídeo e explique o conteúdo com as suas palavras antes de rever suas anotações.</li>
         <li><strong style="color:var(--ink); font-weight:500">Repetição espaçada:</strong> revise o que aprendeu em 1, 3 e 7 dias.</li>
         <li><strong style="color:var(--ink); font-weight:500">Regra dos 2 minutos:</strong> se uma tarefa leva menos de 2 minutos, faça agora.</li>
       </ul>
@@ -331,7 +347,7 @@ ul.tips li{margin-bottom:6px}
     <div class="card" style="margin-top:20px">
       <details id="detalheLog">
         <summary style="cursor:pointer; font-weight:500">Registro de atividades</summary>
-        <p class="muted" style="font-size:13px">Cada clique, mudança e erro fica registrado aqui, com data e hora. O texto dos seus resumos e anotações não entra no registro.</p>
+        <p class="muted" style="font-size:13px">Cada clique, mudança e erro fica registrado aqui, com data e hora. O texto das suas anotações não entra no registro.</p>
         <div class="row" style="gap:8px; margin-bottom:10px">
           <button class="btn ghost sm" id="btnBaixarLog">Baixar registro (.txt)</button>
           <button class="btn ghost sm" id="btnLimparLog">Limpar registro</button>
@@ -342,24 +358,25 @@ ul.tips li{margin-bottom:6px}
     </div>
   </section>
 
+  <!-- POPUP DE CONCLUSÃO DO DIA -->
+  <dialog id="popupDia" aria-labelledby="popupTitulo">
+    <div class="stack" style="text-align:center; justify-items:center; gap:14px">
+      <svg class="selo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h2 id="popupTitulo">Dia concluído!</h2>
+      <p id="popupTexto" class="muted" style="margin:0"></p>
+      <ul id="popupLista"></ul>
+      <button class="btn" id="btnFecharPopup">Fechar</button>
+    </div>
+  </dialog>
+
   <!-- RESUMOS -->
   <section id="tab-resumos" hidden>
     <div class="stack">
-      <h2>Resumo e palavras-chave por vídeo</h2>
+      <h2>Anotações e palavras-chave por vídeo</h2>
       <label>Vídeo
         <select id="selVideo"></select>
       </label>
       <div id="editorVideo" class="stack"></div>
-    </div>
-
-    <div class="section stack">
-      <h2>Resumo do dia</h2>
-      <p class="muted" id="diaLista"></p>
-      <div class="row">
-        <button class="btn" id="btnResumoDia">Gerar resumo do dia com IA</button>
-      </div>
-      <div class="log" id="resumoDia">Nenhum resumo gerado hoje.</div>
-      <div class="status" id="statusDia"></div>
     </div>
   </section>
 
@@ -370,11 +387,11 @@ ul.tips li{margin-bottom:6px}
       <p class="muted">Pergunte sobre qualquer assunto. O tutor explica passo a passo e pede que você tente antes de dar a resposta final.</p>
       <div class="stack" style="padding-bottom:22px; border-bottom:1px solid var(--rule)">
         <h2 style="margin:0">Lição de casa dos vídeos</h2>
-        <p class="muted" style="margin:0">Usa os resumos e as palavras-chave que você escreveu na aba Resumos. Quanto mais completos, melhores os exercícios.</p>
+        <p class="muted" style="margin:0">Usa as anotações e as palavras-chave que você escreveu na aba Anotações. Quanto mais completos, melhores os exercícios.</p>
         <div class="row" style="align-items:flex-end">
           <label style="flex:1; min-width:180px">Base
             <select id="licaoVideos">
-              <option value="resumos">Vídeos com resumo e palavras-chave</option>
+              <option value="resumos">Vídeos com anotações ou palavras-chave</option>
               <option value="concluidos">Vídeos concluídos</option>
               <option value="ultimo">Último vídeo aberto</option>
             </select>
@@ -533,7 +550,7 @@ ul.tips li{margin-bottom:6px}
   }
 
   function renderTudo() {
-    renderRing(); renderVista(); renderSelVideo(); renderDia();
+    renderRing(); renderVista(); renderSelVideo();
     renderAgenda(); renderChat(); renderFoco(); save();
   }
 
@@ -625,6 +642,25 @@ ul.tips li{margin-bottom:6px}
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  // ---------- Conclusão do dia (tela inicial) ----------
+  const popupDia = $('#popupDia');
+  function concluirDia() {
+    const hoje = ymd(new Date());
+    const feitos = todos().filter(v => v.done && v.doneAt === hoje);
+    const st = $('#statusDia');
+    if (!feitos.length) { st.className = 'status err'; st.textContent = 'Marque pelo menos um vídeo como concluído hoje para fechar o dia.'; return; }
+    st.textContent = '';
+    const foco = S.foco && S.foco[hoje];
+    const minutos = foco ? foco.min : 0;
+    $('#popupTexto').textContent = `Você concluiu ${feitos.length} vídeo(s) hoje${minutos ? ` e fez ${minutos} min de foco` : ''}. Continue assim!`;
+    $('#popupLista').innerHTML = feitos.map(v => `<li>${esc(v.title)}</li>`).join('');
+    popupDia.showModal();
+  }
+  $('#btnConcluirDia').addEventListener('click', concluirDia);
+  $('#btnFecharPopup').addEventListener('click', () => popupDia.close());
+  // Clicar fora da caixa também fecha.
+  popupDia.addEventListener('click', e => { if (e.target === popupDia) popupDia.close(); });
+
   // ---------- Editar o nome da trilha ----------
   const statusNome = (msg, erro) => { const s = $('#statusNome'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
   function fecharEdicaoNome() { $('#formNome').hidden = true; statusNome(''); }
@@ -687,7 +723,7 @@ ul.tips li{margin-bottom:6px}
       if (!/^https?:\/\//.test(m[0])) continue;
       let titulo = linha.replace(m[0], '').replace(/^[\s|\-–:]+|[\s|\-–:]+$/g, '').trim();
       if (!titulo) titulo = 'Vídeo ' + (out.length + 1);
-      out.push({ id: uid(), topic: topico, title: titulo, url: m[0], done: false, notes: '', summary: '', keywords: '', doneAt: '' });
+      out.push({ id: uid(), topic: topico, title: titulo, url: m[0], done: false, notes: '', keywords: '', doneAt: '' });
     }
     return out;
   }
@@ -873,29 +909,24 @@ ul.tips li{margin-bottom:6px}
       <label>Suas anotações
         <textarea id="fNotas" placeholder="O que você entendeu, dúvidas, trechos importantes">${esc(v.notes)}</textarea>
       </label>
-      <label>Resumo
-        <textarea id="fResumo" rows="5">${esc(v.summary)}</textarea>
-      </label>
       <label>Palavras-chave (separadas por vírgula)
         <input id="fChaves" value="${esc(v.keywords)}">
       </label>
       <div class="row">
         <button class="btn" id="btnSalvarVideo">Salvar</button>
-        <button class="btn ghost" id="btnIAVideo">Gerar resumo com IA</button>
       </div>
       <div class="row">
         <button class="btn ghost" id="btnExercicios">Gerar exercícios deste vídeo</button>
-        <button class="btn ghost" id="btnPerguntarTutor">Perguntar ao tutor sobre este resumo</button>
+        <button class="btn ghost" id="btnPerguntarTutor">Perguntar ao tutor sobre este vídeo</button>
         <button class="btn ghost" id="btnTranscricao">Buscar transcrição</button>
       </div>
       <div class="status" id="statusVideo"></div>
-      <p class="muted" style="font-size:13px">A IA não assiste ao vídeo. Ela usa o título, as suas anotações, o resumo e as palavras-chave. Escreva mais anotações para um resultado melhor.</p>`;
+      <p class="muted" style="font-size:13px">A IA não assiste ao vídeo. Ela usa o título, as suas anotações e as palavras-chave. Escreva mais anotações para um resultado melhor.</p>`;
   }
   $('#selVideo').addEventListener('change', renderEditor);
   // Salva o que está nos campos antes de usar em outras partes (exercícios, tutor, IA).
   function lerCampos(v) {
     if ($('#fNotas')) v.notes = $('#fNotas').value;
-    if ($('#fResumo')) v.summary = $('#fResumo').value;
     if ($('#fChaves')) v.keywords = $('#fChaves').value;
     save();
   }
@@ -911,7 +942,7 @@ ul.tips li{margin-bottom:6px}
     if (e.target.id === 'btnPerguntarTutor') {
       lerCampos(v);
       irParaAba('tutor');
-      $('#pergunta').value = `Explique o conteúdo do vídeo "${v.title}" (tópico: ${v.topic}). Resumo que eu escrevi: ${v.summary || '(sem resumo)'}. Palavras-chave: ${v.keywords || '(nenhuma)'}. Me ajude a entender os pontos principais.`;
+      $('#pergunta').value = `Explique o conteúdo do vídeo "${v.title}" (tópico: ${v.topic}). Minhas anotações: ${v.notes || '(nenhuma)'}. Palavras-chave: ${v.keywords || '(nenhuma)'}. Me ajude a entender os pontos principais.`;
       $('#pergunta').focus();
       return;
     }
@@ -934,49 +965,6 @@ ul.tips li{margin-bottom:6px}
       lerCampos(v);
       renderVista(); $('#statusVideo').textContent = 'Salvo.';
     }
-    if (e.target.id === 'btnIAVideo') {
-      lerCampos(v);
-      const st = $('#statusVideo');
-      st.className = 'status'; st.textContent = 'Gerando...';
-      const prompt = `Vídeo: "${v.title}" (tópico: ${v.topic}).
-Anotações do aluno: ${v.notes || '(nenhuma)'}.
-Escreva em português:
-RESUMO: 4 a 6 linhas, claras, sem inventar conteúdo que não esteja nas anotações ou no título.
-PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
-      try {
-        const out = await askIA([{ role: 'user', content: prompt }], null);
-        const m = out.match(/RESUMO:\s*([\s\S]*?)(?:PALAVRAS-CHAVE:|$)/i);
-        const k = out.match(/PALAVRAS-CHAVE:\s*(.+)/i);
-        v.summary = (m ? m[1] : out).trim();
-        v.keywords = k ? k[1].trim() : v.keywords;
-        save(); renderEditor(); renderVista();
-        $('#statusVideo').textContent = 'Resumo gerado. Revise antes de usar.';
-      } catch (err) { st.className = 'status err'; st.textContent = err.msg; }
-    }
-  });
-
-  // ---------- Resumo do dia (todas as trilhas) ----------
-  function renderDia() {
-    const hoje = ymd(new Date());
-    const feitos = todos().filter(v => v.done && v.doneAt === hoje);
-    $('#diaLista').textContent = feitos.length
-      ? `Hoje você concluiu ${feitos.length} vídeo(s): ${feitos.map(v => v.title).join('; ')}.`
-      : 'Hoje ainda não há vídeos concluídos.';
-    $('#resumoDia').textContent = S.dias[hoje] || 'Nenhum resumo gerado hoje.';
-  }
-  $('#btnResumoDia').addEventListener('click', async () => {
-    const hoje = ymd(new Date());
-    const feitos = todos().filter(v => v.done && v.doneAt === hoje);
-    const st = $('#statusDia');
-    if (!feitos.length) { st.className = 'status err'; st.textContent = 'Conclua pelo menos um vídeo hoje para gerar o resumo.'; return; }
-    const materia = feitos.map(v => `- ${v.title} (${v.topic}). Anotações: ${v.notes || 'nenhuma'}`).join('\n');
-    st.className = 'status'; st.textContent = 'Gerando...';
-    try {
-      const out = await askIA([{ role: 'user', content:
-        `Faça o resumo da sessão de estudo de hoje em português: 1 parágrafo curto e 3 pontos de revisão para amanhã.\nVídeos concluídos:\n${materia}` }], null);
-      S.dias[hoje] = out.trim(); save(); renderDia();
-      st.textContent = 'Resumo do dia pronto.';
-    } catch (err) { st.className = 'status err'; st.textContent = err.msg; }
   });
 
   // ---------- IA (sample) ----------
@@ -1062,12 +1050,12 @@ PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
     let base;
     if (licaoForcada) { base = licaoForcada; licaoForcada = null; }
     else if (modo === 'ultimo') base = [find(S.lastId)].filter(Boolean);
-    else if (modo === 'resumos') base = escopo.filter(v => v.summary || v.keywords);
+    else if (modo === 'resumos') base = escopo.filter(v => v.notes || v.keywords);
     else base = escopo.filter(v => v.done);
     if (!base.length) {
       st.className = 'status err';
       st.textContent = modo === 'ultimo' ? 'Abra um vídeo da trilha primeiro.'
-        : modo === 'resumos' ? 'Escreva o resumo ou as palavras-chave de pelo menos um vídeo na aba Resumos.'
+        : modo === 'resumos' ? 'Escreva anotações ou palavras-chave de pelo menos um vídeo na aba Anotações.'
         : 'Marque pelo menos um vídeo como concluído.';
       return;
     }
@@ -1075,13 +1063,13 @@ PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
     if (!isFinite(qtd)) qtd = 15;
     qtd = Math.min(20, Math.max(10, qtd));
     $('#licaoQtd').value = qtd;
-    const lista = base.map(v => `- ${v.title} (tópico: ${v.topic})${v.notes ? '. Anotações do aluno: ' + v.notes : ''}${v.summary ? '. Resumo do aluno: ' + v.summary : ''}${v.keywords ? '. Palavras-chave: ' + v.keywords : ''}`).join('\n');
+    const lista = base.map(v => `- ${v.title} (tópico: ${v.topic})${v.notes ? '. Anotações do aluno: ' + v.notes : ''}${v.keywords ? '. Palavras-chave: ' + v.keywords : ''}`).join('\n');
     const prompt = `Crie uma lição de casa com exatamente ${qtd} exercícios em português, com base nos vídeos abaixo.
 Regras:
-- Use os resumos e as palavras-chave do aluno como base principal. Os exercícios devem cobrir os conceitos que eles citam.
+- Use as anotações e as palavras-chave do aluno como base principal. Os exercícios devem cobrir os conceitos que eles citam.
 - Misture os tipos: cálculo direto, interpretação de conceito, aplicação em problema e um ou dois desafios.
 - Em ordem crescente de dificuldade. Numere de 1 a ${qtd}.
-- Use apenas o que os títulos, anotações, resumos e palavras-chave indicam. Se faltar detalhe, cubra o conceito do título.
+- Use apenas o que os títulos, anotações e palavras-chave indicam. Se faltar detalhe, cubra o conceito do título.
 - Não escreva as respostas nos exercícios.
 Depois dos exercícios, escreva uma linha com exatamente "GABARITO:" e, em seguida, uma linha por exercício com a resposta curta.
 Vídeos:

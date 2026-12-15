@@ -39,7 +39,7 @@ test('lição com "vídeos concluídos" e nenhum concluído avisa', async ({ pag
 test('lição com "resumos" e nenhum resumo avisa', async ({ page }) => {
   await page.selectOption('#licaoVideos', 'resumos');
   await page.click('#btnLicao');
-  await expect(page.locator('#statusLicao')).toContainText('Escreva o resumo');
+  await expect(page.locator('#statusLicao')).toContainText('Escreva anotações');
 });
 
 test('quantidade de exercícios é limitada entre 10 e 20', async ({ page }) => {
