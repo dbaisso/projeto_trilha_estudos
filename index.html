@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trilha de estudo</title>
-<meta name="claude:search" content="Painel pessoal de estudo para playlists do YouTube. Organize vídeos por tópico, acompanhe o percentual concluído, continue de onde parou, cronometre sessões de foco, programe lembretes diários, gere resumos e palavras-chave e tire dúvidas de lição de casa com um tutor de IA. Visual sóbrio, tipografia serifada nos títulos e números em monoespaçado.">
+<meta name="claude:search" content="Painel pessoal de estudo para várias playlists do YouTube ao mesmo tempo. Cada trilha tem seu próprio progresso, tópicos recolhíveis e botão para continuar de onde parou. Inclui cronômetro de foco, lembretes diários, resumos e palavras-chave, lição de casa gerada por IA e tutor. Visual sóbrio, títulos serifados e números em monoespaçado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -41,9 +41,10 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 main{max-width:680px; margin:0 auto}
-h1,h2{font-family:var(--serif); font-weight:600; margin:0; letter-spacing:-.01em; text-wrap:balance}
+h1,h2,h3{font-family:var(--serif); font-weight:600; margin:0; letter-spacing:-.01em; text-wrap:balance}
 h1{font-size:2rem; line-height:1.15}
 h2{font-size:1.2rem; line-height:1.3; margin-bottom:10px}
+h3{font-size:1.15rem; line-height:1.3}
 p{margin:0 0 10px}
 small,.muted{color:var(--muted)}
 .num{font-family:var(--mono); font-variant-numeric:tabular-nums}
@@ -73,14 +74,21 @@ label{display:grid; gap:4px; color:var(--muted); font-size:13px}
 .section:first-child{border-top:0; padding-top:0}
 
 header.top{display:flex; gap:20px; align-items:flex-end; justify-content:space-between; margin-bottom:22px}
-.top .sub{margin-top:6px; font-size:14px}
-.ring{position:relative; width:64px; height:64px; flex:none}
-.ring svg{width:100%; height:100%; transform:rotate(-90deg)}
+.top .sub{margin-top:6px; font-size:14px; display:block}
+
+/* Quadrado de progresso: a borda é preenchida conforme a porcentagem (pathLength = 100). */
+.ring{position:relative; width:120px; height:120px; flex:none}
+.ring.sm{width:92px; height:92px}
+.ring svg{width:100%; height:100%; overflow:visible}
 .ring .track{stroke:var(--rule)}
 .ring .fill{stroke:var(--progress); transition:stroke-dasharray .5s ease}
-.ring .pct{position:absolute; inset:0; display:grid; place-items:center; font-family:var(--mono); font-size:.95rem; font-weight:500}
+.ring .pct{position:absolute; inset:0; display:grid; place-items:center; font-family:var(--mono); font-size:1.7rem; font-weight:500; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.ring.sm .pct{font-size:1.2rem}
+#ringBox{color:var(--action); flex:none; line-height:0}
+#ringBox svg{width:72px; height:72px}
 
-nav.tabs{display:flex; gap:20px; overflow-x:auto; border-bottom:1px solid var(--rule); margin-bottom:24px}
+nav.tabs{display:flex; gap:20px; overflow-x:auto; border-bottom:1px solid var(--rule); margin-bottom:24px; position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg); padding-top:4px}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
 nav.tabs button{
   background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px;
   padding:10px 0; cursor:pointer; color:var(--muted); white-space:nowrap; font-size:14px;
@@ -91,6 +99,11 @@ nav.tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(
   border-left:3px solid var(--progress); background:var(--tint); padding:12px 14px; margin-bottom:18px;
   display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
 }
+.nova{align-items:flex-end; margin-bottom:6px}
+.nova input{flex:1; min-width:200px}
+.trilha-card{display:flex; gap:20px; align-items:center; padding:18px 0; border-top:1px solid var(--rule)}
+.trilha-card .info{min-width:0; flex:1; display:grid; gap:6px}
+.trilha-card .info small{overflow-wrap:anywhere}
 .continue{display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding-bottom:22px; border-bottom:1px solid var(--rule); margin-bottom:22px}
 .continue .where{min-width:0; overflow-wrap:anywhere}
 .continue .where div{font-family:var(--serif); font-size:1.15rem; line-height:1.35; margin-top:2px}
@@ -142,50 +155,64 @@ ul.tips li{margin-bottom:6px}
   <header class="top">
     <div style="min-width:0">
       <h1>Trilha de estudo</h1>
-      <small class="sub" id="resumoTopo">Cole sua playlist para começar.</small>
+      <small class="sub" id="resumoTopo">Crie uma trilha para começar.</small>
     </div>
-    <div class="ring" role="img" id="ringBox" aria-label="Progresso do curso">
-      <svg viewBox="0 0 64 64">
-        <circle class="track" cx="32" cy="32" r="27" fill="none" stroke-width="5"></circle>
-        <circle class="fill" id="ringFill" cx="32" cy="32" r="27" fill="none" stroke-width="5" stroke-linecap="butt" stroke-dasharray="0 170"></circle>
-      </svg>
-      <div class="pct"><span id="pctTxt">0%</span></div>
-    </div>
+    <div id="ringBox" role="img" aria-label="Progresso geral"></div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="trilha" aria-selected="true">Trilha</button>
+    <button role="tab" data-tab="trilha" aria-selected="true">Trilhas</button>
     <button role="tab" data-tab="foco" aria-selected="false">Foco</button>
     <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
     <button role="tab" data-tab="resumos" aria-selected="false">Resumos</button>
     <button role="tab" data-tab="tutor" aria-selected="false">Tutor</button>
   </nav>
 
-  <!-- TRILHA -->
+  <!-- TRILHAS -->
   <section id="tab-trilha">
-    <div class="continue">
-      <div class="where">
-        <small>Último vídeo aberto</small>
-        <div id="ondeParei">Nenhum ainda</div>
+    <!-- Lista de trilhas -->
+    <div id="lista">
+      <div class="row nova">
+        <label style="flex:1; min-width:200px">Nova trilha
+          <input id="novaNome" placeholder="Ex.: Cálculo I, Inglês, Python" autocomplete="off">
+        </label>
+        <button class="btn" id="btnNova">Criar trilha</button>
       </div>
-      <a id="continuar" class="btn" target="_blank" rel="noopener" hidden>Continuar de onde parei</a>
+      <div class="status" id="statusNova"></div>
+      <div id="cards"></div>
     </div>
 
-    <div id="trilha"></div>
-
-    <details class="section" id="montar" style="margin-top:24px">
-      <summary style="cursor:pointer; font-weight:500">Montar ou substituir a trilha</summary>
-      <div class="stack" style="margin-top:14px">
-        <p class="muted">Uma linha por vídeo, no formato <code>Título | link</code>. Linhas só com texto e começando com <code>#</code> viram tópicos, por exemplo <code># Álgebra</code>.</p>
-        <textarea id="entrada" rows="8" placeholder="# Introdução&#10;Aula 1: o que é função | https://www.youtube.com/watch?v=...&#10;Aula 2: domínio | https://youtu.be/..."></textarea>
-        <div class="row">
-          <button class="btn" id="btnAdicionar">Adicionar à trilha</button>
-          <button class="btn ghost" id="btnSubstituir">Substituir tudo</button>
-          <button class="btn ghost" id="btnLimpar">Limpar</button>
-        </div>
-        <div class="status" id="statusTrilha"></div>
+    <!-- Trilha aberta -->
+    <div id="detalhe" hidden>
+      <div class="row" style="justify-content:space-between; margin-bottom:18px">
+        <button class="btn ghost sm" data-act="voltar">← Todas as trilhas</button>
+        <button class="btn ghost sm" id="btnExcluirTrilha">Excluir trilha</button>
       </div>
-    </details>
+      <h2 id="detalheNome" style="margin-bottom:14px"></h2>
+      <div class="continue">
+        <div class="where">
+          <small>Último vídeo aberto</small>
+          <div id="ondeParei">Nenhum ainda</div>
+        </div>
+        <a id="continuar" class="btn" target="_blank" rel="noopener" hidden>Continuar de onde parei</a>
+      </div>
+
+      <div id="topicos"></div>
+
+      <details class="section" id="montar" style="margin-top:24px">
+        <summary style="cursor:pointer; font-weight:500">Montar ou substituir esta trilha</summary>
+        <div class="stack" style="margin-top:14px">
+          <p class="muted">Uma linha por vídeo, no formato <code>Título | link</code>. Linhas só com texto e começando com <code>#</code> viram tópicos, por exemplo <code># Álgebra</code>.</p>
+          <textarea id="entrada" rows="8" placeholder="# Introdução&#10;Aula 1: o que é função | https://www.youtube.com/watch?v=...&#10;Aula 2: domínio | https://youtu.be/..."></textarea>
+          <div class="row">
+            <button class="btn" id="btnAdicionar">Adicionar à trilha</button>
+            <button class="btn ghost" id="btnSubstituir">Substituir tudo</button>
+            <button class="btn ghost" id="btnLimpar">Limpar trilha</button>
+          </div>
+          <div class="status" id="statusTrilha"></div>
+        </div>
+      </details>
+    </div>
   </section>
 
   <!-- FOCO -->
@@ -327,17 +354,54 @@ ul.tips li{margin-bottom:6px}
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 
   const defaults = () => ({
-    videos: [], lastId: null,
+    trilhas: [], ativa: null, lastId: null,
     schedule: { time: '19:00', days: [1,2,3,4,5] },
-    lastNotified: '', dias: {}, foco: {}, tutor: []
+    lastNotified: '', dias: {}, foco: {}, tutor: [], licao: null
   });
 
   // Estado por visualização: fica no navegador desta pessoa.
   let S;
   try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); }
   catch (e) { S = defaults(); }
+  // Migração: a versão anterior tinha uma lista única de vídeos.
+  if (Array.isArray(S.videos)) {
+    if (S.videos.length && !(S.trilhas && S.trilhas.length)) {
+      S.trilhas = [{ id: uid(), nome: 'Minha trilha', videos: S.videos, lastId: S.lastId || null }];
+    }
+    delete S.videos;
+  }
+  if (!Array.isArray(S.trilhas)) S.trilhas = [];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-  const find = id => S.videos.find(v => v.id === id);
+
+  // ---------- Helpers de trilhas ----------
+  const trilhaAtual = () => S.trilhas.find(t => t.id === S.ativa) || null;
+  const todos = () => S.trilhas.flatMap(t => t.videos);
+  const find = id => todos().find(v => v.id === id);
+  const trilhaDoVideo = id => S.trilhas.find(t => t.videos.some(v => v.id === id));
+  const progresso = list => {
+    const total = list.length;
+    const done = list.filter(v => v.done).length;
+    return { done, total, pct: total ? Math.round(done / total * 100) : 0 };
+  };
+  const topicosDe = t => new Set(t.videos.map(v => v.topic)).size;
+
+  // Quadrado de progresso reutilizável (geral no topo e de cada trilha).
+  function quad(pct, cls) {
+    return `<div class="ring ${cls || ''}"><svg viewBox="0 0 120 120">
+      <rect class="track" x="6" y="6" width="108" height="108" rx="2" fill="none" stroke-width="8"></rect>
+      <rect class="fill" x="6" y="6" width="108" height="108" rx="2" fill="none" stroke-width="8" pathLength="100" stroke-dasharray="${pct} 100"></rect>
+    </svg><div class="pct">${pct}%</div></div>`;
+  }
+
+  // Círculo de progresso para cada trilha (começa no topo e preenche no sentido horário).
+  function circ(pct) {
+    return `<div class="ring sm"><svg viewBox="0 0 120 120" style="transform:rotate(-90deg)">
+      <circle class="track" cx="60" cy="60" r="50" fill="none" stroke-width="8"></circle>
+      <circle class="fill" cx="60" cy="60" r="50" fill="none" stroke-width="8" pathLength="100" stroke-dasharray="${pct} 100"></circle>
+    </svg><div class="pct">${pct}%</div></div>`;
+  }
+  // Ícone fixo do cabeçalho.
+  const ICONE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6"/></svg>`;
 
   // ---------- Abas ----------
   document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
@@ -345,62 +409,86 @@ ul.tips li{margin-bottom:6px}
     ['trilha','foco','agenda','resumos','tutor'].forEach(t => { $('#tab-' + t).hidden = t !== b.dataset.tab; });
   }));
 
-  // ---------- Progresso e onde parei ----------
+  // ---------- Cabeçalho ----------
   function renderRing() {
-    const total = S.videos.length;
-    const done = S.videos.filter(v => v.done).length;
-    const pct = total ? Math.round(done / total * 100) : 0;
-    const C = 2 * Math.PI * 27;
-    $('#ringFill').setAttribute('stroke-dasharray', `${(C * pct / 100).toFixed(2)} ${C.toFixed(2)}`);
-    $('#pctTxt').textContent = pct + '%';
-    $('#ringBox').setAttribute('aria-label', `Progresso do curso: ${pct}%`);
-    $('#resumoTopo').textContent = total ? `${done} de ${total} vídeos concluídos` : 'Cole sua playlist para começar.';
+    const t = trilhaAtual();
+    const p = t ? progresso(t.videos) : progresso(todos());
+    $('#ringBox').innerHTML = ICONE;
+    $('#ringBox').setAttribute('aria-label', (t ? `Progresso de ${t.nome}` : 'Progresso geral') + `: ${p.pct}%`);
+    if (t) $('#resumoTopo').textContent = `${t.nome} · ${p.done} de ${p.total} vídeos concluídos`;
+    else if (S.trilhas.length) {
+      const g = progresso(todos());
+      $('#resumoTopo').textContent = `${S.trilhas.length} trilha(s) · ${g.pct}% geral · ${g.done} de ${g.total} vídeos concluídos`;
+    } else $('#resumoTopo').textContent = 'Crie uma trilha para começar.';
   }
 
-  function renderOndeParei() {
-    const v = S.lastId && find(S.lastId);
-    const link = $('#continuar');
-    if (v) {
-      $('#ondeParei').textContent = v.title;
-      link.href = v.url; link.hidden = false;
-    } else {
-      $('#ondeParei').textContent = 'Nenhum ainda';
-      link.hidden = true; link.removeAttribute('href');
+  // ---------- Lista de trilhas e trilha aberta ----------
+  function renderVista() {
+    const t = trilhaAtual();
+    $('#lista').hidden = !!t;
+    $('#detalhe').hidden = !t;
+    if (!t) {
+      $('#cards').innerHTML = S.trilhas.length ? S.trilhas.map(tr => {
+        const p = progresso(tr.videos);
+        return `<article class="trilha-card">
+          ${circ(p.pct)}
+          <div class="info">
+            <h3>${esc(tr.nome)}</h3>
+            <small class="num">${p.done} de ${p.total} vídeos · ${topicosDe(tr)} tópico(s)</small>
+            <div class="row"><button class="btn ghost sm" data-abrir="${tr.id}">Abrir trilha</button></div>
+          </div>
+        </article>`;
+      }).join('') : '<div class="empty">Você ainda não tem trilhas. Crie uma acima e depois cole os vídeos dela.</div>';
+      return;
     }
-  }
+    $('#detalheNome').textContent = t.nome;
+    const v = t.lastId && t.videos.find(x => x.id === t.lastId);
+    $('#ondeParei').textContent = v ? v.title : 'Nenhum ainda';
+    const link = $('#continuar');
+    if (v) { link.href = v.url; link.hidden = false; } else { link.hidden = true; link.removeAttribute('href'); }
 
-  function renderTrilha() {
-    const box = $('#trilha');
-    if (!S.videos.length) {
-      box.innerHTML = '<div class="empty">Sua trilha está vazia. Abra "Montar ou substituir a trilha" abaixo e cole os vídeos da playlist.</div>';
+    if (!t.videos.length) {
+      $('#topicos').innerHTML = '<div class="empty">Esta trilha está vazia. Abra "Montar ou substituir esta trilha" abaixo e cole os vídeos.</div>';
       return;
     }
     const grupos = new Map();
-    S.videos.forEach(v => { if (!grupos.has(v.topic)) grupos.set(v.topic, []); grupos.get(v.topic).push(v); });
+    t.videos.forEach(x => { if (!grupos.has(x.topic)) grupos.set(x.topic, []); grupos.get(x.topic).push(x); });
     let html = '';
     for (const [topico, vs] of grupos) {
-      const d = vs.filter(v => v.done).length;
+      const d = vs.filter(x => x.done).length;
       html += `<details class="topic" open>
         <summary><span>${esc(topico)}</span><span class="tcount">${d}/${vs.length}</span></summary>
         <ul>`;
-      for (const v of vs) {
-        html += `<li class="${v.done ? 'done' : ''} ${v.id === S.lastId ? 'current' : ''}">
-          <input type="checkbox" data-act="done" data-id="${v.id}" ${v.done ? 'checked' : ''} aria-label="Marcar como concluído: ${esc(v.title)}">
-          <a href="${esc(v.url)}" target="_blank" rel="noopener" data-act="abrir" data-id="${v.id}">${esc(v.title)}</a>
+      for (const x of vs) {
+        html += `<li class="${x.done ? 'done' : ''} ${x.id === t.lastId ? 'current' : ''}">
+          <input type="checkbox" data-act="done" data-id="${x.id}" ${x.done ? 'checked' : ''} aria-label="Marcar como concluído: ${esc(x.title)}">
+          <a href="${esc(x.url)}" target="_blank" rel="noopener" data-act="abrir" data-id="${x.id}">${esc(x.title)}</a>
         </li>`;
       }
       html += '</ul></details>';
     }
-    box.innerHTML = html;
+    $('#topicos').innerHTML = html;
   }
 
   function renderTudo() {
-    renderRing(); renderOndeParei(); renderTrilha(); renderSelVideo(); renderDia();
+    renderRing(); renderVista(); renderSelVideo(); renderDia();
     renderAgenda(); renderChat(); renderFoco(); save();
   }
 
-  // Delegação: marcar concluído e abrir vídeo (registra onde parei).
-  $('#trilha').addEventListener('change', e => {
+  // Cliques e mudanças nas trilhas (delegação).
+  $('#tab-trilha').addEventListener('click', e => {
+    const abrir = e.target.closest('[data-abrir]');
+    if (abrir) { S.ativa = abrir.dataset.abrir; statusNova(''); renderTudo(); return; }
+    if (e.target.closest('[data-act="voltar"]')) { S.ativa = null; renderTudo(); return; }
+    const link = e.target.closest('a[data-act="abrir"]');
+    if (link) {
+      S.lastId = link.dataset.id;
+      const t = trilhaDoVideo(link.dataset.id);
+      if (t) t.lastId = link.dataset.id;
+      save(); renderVista();
+    }
+  });
+  $('#tab-trilha').addEventListener('change', e => {
     const el = e.target.closest('input[data-act="done"]');
     if (!el) return;
     const v = find(el.dataset.id); if (!v) return;
@@ -408,16 +496,32 @@ ul.tips li{margin-bottom:6px}
     v.doneAt = v.done ? ymd(new Date()) : '';
     renderTudo();
   });
-  $('#trilha').addEventListener('click', e => {
-    const a = e.target.closest('a[data-act="abrir"]');
-    if (!a) return;
-    S.lastId = a.dataset.id;
-    save(); renderOndeParei();
-    document.querySelectorAll('#trilha li').forEach(li => li.classList.remove('current'));
-    a.closest('li').classList.add('current');
+
+  // ---------- Criar, excluir e montar trilhas ----------
+  const statusNova = (msg, erro) => { const s = $('#statusNova'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
+  $('#btnNova').addEventListener('click', () => {
+    const nome = $('#novaNome').value.trim();
+    if (!nome) return statusNova('Dê um nome para a trilha.', true);
+    if (S.trilhas.some(t => t.nome.toLowerCase() === nome.toLowerCase())) return statusNova('Já existe uma trilha com esse nome.', true);
+    const t = { id: uid(), nome, videos: [], lastId: null };
+    S.trilhas.push(t); S.ativa = t.id;
+    $('#novaNome').value = '';
+    renderTudo();
   });
 
-  // ---------- Montar trilha ----------
+  // Dois cliques para ações que apagam dados.
+  function armar(btn, confirma, original, acao) {
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1'; btn.textContent = confirma;
+      setTimeout(() => { if (btn.dataset.armed === '1') { btn.dataset.armed = '0'; btn.textContent = original; } }, 4000);
+      return;
+    }
+    btn.dataset.armed = '0'; btn.textContent = original; acao();
+  }
+  $('#btnExcluirTrilha').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para excluir', 'Excluir trilha', () => {
+    S.trilhas = S.trilhas.filter(t => t.id !== S.ativa); S.ativa = null; renderTudo();
+  }));
+
   function parseTrilha(texto) {
     let topico = 'Geral';
     const out = [];
@@ -436,33 +540,28 @@ ul.tips li{margin-bottom:6px}
   const statusT = (msg, erro) => { const s = $('#statusTrilha'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
 
   $('#btnAdicionar').addEventListener('click', () => {
+    const t = trilhaAtual(); if (!t) return;
     const novos = parseTrilha($('#entrada').value);
     if (!novos.length) return statusT('Nenhum link válido encontrado. Use http ou https.', true);
-    S.videos.push(...novos);
+    t.videos.push(...novos);
     $('#entrada').value = '';
     statusT(`${novos.length} vídeo(s) adicionados.`);
     renderTudo();
   });
   $('#btnSubstituir').addEventListener('click', () => {
+    const t = trilhaAtual(); if (!t) return;
     const novos = parseTrilha($('#entrada').value);
     if (!novos.length) return statusT('Nenhum link válido encontrado. Use http ou https.', true);
-    S.videos = novos; S.lastId = null;
+    t.videos = novos; t.lastId = null;
     $('#entrada').value = '';
     statusT(`Trilha substituída com ${novos.length} vídeo(s).`);
     renderTudo();
   });
-  // O navegador ignora confirm() dentro de artefatos; usamos dois cliques.
-  let limparArmado = false;
-  $('#btnLimpar').addEventListener('click', e => {
-    if (!limparArmado) {
-      limparArmado = true; e.currentTarget.textContent = 'Clique de novo para apagar tudo';
-      setTimeout(() => { limparArmado = false; e.currentTarget.textContent = 'Limpar'; }, 4000);
-      return;
-    }
-    limparArmado = false; e.currentTarget.textContent = 'Limpar';
-    S.videos = []; S.lastId = null; S.dias = {};
+  $('#btnLimpar').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para apagar os vídeos', 'Limpar trilha', () => {
+    const t = trilhaAtual(); if (!t) return;
+    t.videos = []; t.lastId = null;
     renderTudo();
-  });
+  }));
 
   // ---------- Agenda e lembretes ----------
   const notifOK = typeof Notification !== 'undefined';
@@ -512,7 +611,8 @@ ul.tips li{margin-bottom:6px}
 
   // Lembrete a cada 20 s, com trava para não repetir no mesmo minuto.
   function remind() {
-    const proximo = S.videos.find(v => !v.done) || S.videos[S.videos.length - 1];
+    const lista = todos();
+    const proximo = lista.find(v => !v.done) || lista[lista.length - 1];
     const corpo = proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.';
     const banner = document.createElement('div');
     banner.className = 'banner';
@@ -535,13 +635,16 @@ ul.tips li{margin-bottom:6px}
     }
   }, 20000);
 
-  // ---------- Resumos por vídeo ----------
+  // ---------- Resumos por vídeo (todas as trilhas) ----------
   function renderSelVideo() {
     const sel = $('#selVideo');
     const atual = sel.value;
-    if (!S.videos.length) { sel.innerHTML = '<option>Nenhum vídeo</option>'; sel.disabled = true; $('#editorVideo').innerHTML = ''; return; }
+    const lista = todos();
+    if (!lista.length) { sel.innerHTML = '<option>Nenhum vídeo</option>'; sel.disabled = true; $('#editorVideo').innerHTML = ''; return; }
     sel.disabled = false;
-    sel.innerHTML = S.videos.map(v => `<option value="${v.id}">${esc(v.topic)} · ${esc(v.title)}</option>`).join('');
+    sel.innerHTML = S.trilhas.filter(t => t.videos.length).map(t =>
+      `<optgroup label="${esc(t.nome)}">${t.videos.map(v => `<option value="${v.id}">${esc(v.topic)} · ${esc(v.title)}</option>`).join('')}</optgroup>`
+    ).join('');
     if (atual && find(atual)) sel.value = atual;
     renderEditor();
   }
@@ -570,7 +673,7 @@ ul.tips li{margin-bottom:6px}
     const v = find($('#selVideo').value); if (!v) return;
     if (e.target.id === 'btnSalvarVideo') {
       v.notes = $('#fNotas').value; v.summary = $('#fResumo').value; v.keywords = $('#fChaves').value;
-      save(); renderTrilha(); $('#statusVideo').textContent = 'Salvo.';
+      save(); renderVista(); $('#statusVideo').textContent = 'Salvo.';
     }
     if (e.target.id === 'btnIAVideo') {
       v.notes = $('#fNotas').value;
@@ -587,16 +690,16 @@ PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
         const k = out.match(/PALAVRAS-CHAVE:\s*(.+)/i);
         v.summary = (m ? m[1] : out).trim();
         v.keywords = k ? k[1].trim() : v.keywords;
-        save(); renderEditor(); renderTrilha();
+        save(); renderEditor(); renderVista();
         $('#statusVideo').textContent = 'Resumo gerado. Revise antes de usar.';
       } catch (err) { st.className = 'status err'; st.textContent = err.msg; }
     }
   });
 
-  // ---------- Resumo do dia ----------
+  // ---------- Resumo do dia (todas as trilhas) ----------
   function renderDia() {
     const hoje = ymd(new Date());
-    const feitos = S.videos.filter(v => v.done && v.doneAt === hoje);
+    const feitos = todos().filter(v => v.done && v.doneAt === hoje);
     $('#diaLista').textContent = feitos.length
       ? `Hoje você concluiu ${feitos.length} vídeo(s): ${feitos.map(v => v.title).join('; ')}.`
       : 'Hoje ainda não há vídeos concluídos.';
@@ -604,7 +707,7 @@ PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
   }
   $('#btnResumoDia').addEventListener('click', async () => {
     const hoje = ymd(new Date());
-    const feitos = S.videos.filter(v => v.done && v.doneAt === hoje);
+    const feitos = todos().filter(v => v.done && v.doneAt === hoje);
     const st = $('#statusDia');
     if (!feitos.length) { st.className = 'status err'; st.textContent = 'Conclua pelo menos um vídeo hoje para gerar o resumo.'; return; }
     const materia = feitos.map(v => `- ${v.title} (${v.topic}). Anotações: ${v.notes || 'nenhuma'}`).join('\n');
@@ -695,10 +798,11 @@ PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
   $('#btnLicao').addEventListener('click', async () => {
     const st = $('#statusLicao');
     const modo = $('#licaoVideos').value;
-    const base = modo === 'ultimo' ? [find(S.lastId)].filter(Boolean) : S.videos.filter(v => v.done);
+    const escopo = trilhaAtual() ? trilhaAtual().videos : todos();
+    const base = modo === 'ultimo' ? [find(S.lastId)].filter(Boolean) : escopo.filter(v => v.done);
     if (!base.length) {
       st.className = 'status err';
-      st.textContent = modo === 'ultimo' ? 'Abra um vídeo na trilha primeiro.' : 'Marque pelo menos um vídeo como concluído.';
+      st.textContent = modo === 'ultimo' ? 'Abra um vídeo da trilha primeiro.' : 'Marque pelo menos um vídeo como concluído.';
       return;
     }
     let qtd = parseInt($('#licaoQtd').value, 10);
@@ -817,6 +921,7 @@ ${lista}`;
   }, 1000);
 
   // ---------- Início ----------
+  $('#novaNome').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnNova').click(); });
   $('#focoDica').textContent = PRESETS[T.modo].dica;
   renderTudo();
   renderLicao();

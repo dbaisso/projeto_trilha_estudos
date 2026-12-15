@@ -4,9 +4,10 @@ Painel pessoal para estudar playlists do YouTube. Organize os vídeos por tópic
 
 ## Funcionalidades
 
+- **Várias trilhas:** crie uma trilha por matéria ou playlist. Cada uma tem seu próprio progresso em um círculo.
 - **Trilha por tópicos:** cole a lista de vídeos no formato `Título | link`. Linhas começando com `#` viram tópicos recolhíveis.
-- **Progresso:** um anel no topo mostra o percentual de vídeos concluídos.
-- **Continuar de onde parei:** o último vídeo aberto fica salvo, com um botão para voltar direto a ele.
+- **Progresso:** cada trilha mostra o percentual de vídeos concluídos. No topo, o progresso geral ou o da trilha aberta aparece no texto de resumo.
+- **Continuar de onde parei:** o último vídeo aberto em cada trilha fica salvo, com um botão para voltar direto a ele.
 - **Foco:** cronômetro com técnicas prontas (Pomodoro, blocos longos, ciclo de 90 min e blocos curtos) ou tempos personalizados. Os minutos de foco são contados por dia.
 - **Agenda:** lembrete diário no horário e dias escolhidos. Funciona enquanto a página estiver aberta.
 - **Resumos:** anotações, resumo e palavras-chave por vídeo, com opção de gerar com IA a partir das anotações.
@@ -17,8 +18,8 @@ Painel pessoal para estudar playlists do YouTube. Organize os vídeos por tópic
 ## Como usar
 
 1. Abra `index.html` no navegador.
-2. Na aba **Trilha**, abra "Montar ou substituir a trilha" e cole a lista de vídeos.
-3. Marque os vídeos conforme assiste e use a aba **Foco** para estudar em blocos.
+2. Na aba **Trilhas**, crie uma trilha, abra-a e cole a lista de vídeos em "Montar ou substituir esta trilha".
+3. Crie outras trilhas pela aba **Trilhas** para estudar mais de uma coisa ao mesmo tempo. Marque os vídeos conforme assiste e use a aba **Foco** para estudar em blocos.
 4. Em **Resumos**, escreva anotações e gere resumos. Em **Tutor**, gere a lição de casa e tire dúvidas.
 
 Formato da lista:
