@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trilha de estudo</title>
+<meta name="claude:search" content="Painel pessoal de estudo para playlists do YouTube. Organize vídeos por tópico, acompanhe o percentual concluído, continue de onde parou, cronometre sessões de foco, programe lembretes diários, gere resumos e palavras-chave e tire dúvidas de lição de casa com um tutor de IA. Visual sóbrio, tipografia serifada nos títulos e números em monoespaçado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Direção: caderno de estudo. Fundo frio e neutro, uma única cor de tinta para ação,
+   títulos serifados, números em monoespaçado, separadores em vez de caixas.
+   Raio pequeno, sem gradientes, sem emojis. */
+:root{
+  --bg:#f5f6f8; --ink:#15191f; --muted:#5f6876; --rule:#d9dde4; --tint:#e8ecf4;
+  --action:#2a4a9a; --action-ink:#ffffff; --progress:#b4532a; --ok:#1f7a4d; --danger:#a13b2f;
+  --serif:"Newsreader", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101318; --ink:#e7eaf0; --muted:#98a1ae; --rule:#2b3140; --tint:#1a2030;
+    --action:#8fa9ff; --action-ink:#0f1420; --progress:#e8905f; --ok:#67c293; --danger:#ef8a7c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101318; --ink:#e7eaf0; --muted:#98a1ae; --rule:#2b3140; --tint:#1a2030;
+  --action:#8fa9ff; --action-ink:#0f1420; --progress:#e8905f; --ok:#67c293; --danger:#ef8a7c;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink); font:15px/1.6 var(--sans);
+  padding-left:max(18px, env(safe-area-inset-left,0px));
+  padding-right:max(18px, env(safe-area-inset-right,0px));
+  padding-top:24px; padding-bottom:64px;
+  -webkit-font-smoothing:antialiased;
+}
+main{max-width:680px; margin:0 auto}
+h1,h2{font-family:var(--serif); font-weight:600; margin:0; letter-spacing:-.01em; text-wrap:balance}
+h1{font-size:2rem; line-height:1.15}
+h2{font-size:1.2rem; line-height:1.3; margin-bottom:10px}
+p{margin:0 0 10px}
+small,.muted{color:var(--muted)}
+.num{font-family:var(--mono); font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit; color:inherit}
+input,textarea,select{
+  width:100%; background:transparent; border:0; border-bottom:1px solid var(--rule);
+  border-radius:0; padding:8px 2px; outline:none;
+}
+input:focus,textarea:focus,select:focus{border-bottom-color:var(--action)}
+textarea{resize:vertical; min-height:72px; border:1px solid var(--rule); border-radius:4px; padding:10px 12px}
+textarea:focus{border-color:var(--action)}
+select{border:1px solid var(--rule); border-radius:4px; padding:8px 10px; background:var(--bg)}
+label{display:grid; gap:4px; color:var(--muted); font-size:13px}
+:focus-visible{outline:2px solid var(--action); outline-offset:2px}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid var(--action); background:var(--action); color:var(--action-ink);
+  border-radius:4px; padding:8px 14px; cursor:pointer; text-decoration:none; font-weight:500; font-size:14px;
+}
+.btn.ghost{background:transparent; color:var(--action); border-color:var(--rule)}
+.btn.ghost:hover{border-color:var(--action)}
+.btn:disabled{opacity:.45; cursor:default}
+.btn.sm{padding:4px 10px; font-size:13px}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.stack{display:grid; gap:14px}
+.section{padding:22px 0; border-top:1px solid var(--rule)}
+.section:first-child{border-top:0; padding-top:0}
+
+header.top{display:flex; gap:20px; align-items:flex-end; justify-content:space-between; margin-bottom:22px}
+.top .sub{margin-top:6px; font-size:14px}
+.ring{position:relative; width:64px; height:64px; flex:none}
+.ring svg{width:100%; height:100%; transform:rotate(-90deg)}
+.ring .track{stroke:var(--rule)}
+.ring .fill{stroke:var(--progress); transition:stroke-dasharray .5s ease}
+.ring .pct{position:absolute; inset:0; display:grid; place-items:center; font-family:var(--mono); font-size:.95rem; font-weight:500}
+
+nav.tabs{display:flex; gap:20px; overflow-x:auto; border-bottom:1px solid var(--rule); margin-bottom:24px}
+nav.tabs button{
+  background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px;
+  padding:10px 0; cursor:pointer; color:var(--muted); white-space:nowrap; font-size:14px;
+}
+nav.tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--action); font-weight:500}
+
+.banner{
+  border-left:3px solid var(--progress); background:var(--tint); padding:12px 14px; margin-bottom:18px;
+  display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+}
+.continue{display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding-bottom:22px; border-bottom:1px solid var(--rule); margin-bottom:22px}
+.continue .where{min-width:0; overflow-wrap:anywhere}
+.continue .where div{font-family:var(--serif); font-size:1.15rem; line-height:1.35; margin-top:2px}
+
+details.topic{border-bottom:1px solid var(--rule)}
+details.topic summary{
+  list-style:none; cursor:pointer; padding:14px 0; display:flex; justify-content:space-between; gap:12px; align-items:baseline;
+}
+details.topic summary::-webkit-details-marker{display:none}
+details.topic summary > span:first-child{flex:1; min-width:0; overflow-wrap:anywhere; font-family:var(--serif); font-size:1.1rem; font-weight:600}
+details.topic summary > span:first-child::before{
+  content:""; display:inline-block; width:7px; height:7px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted);
+  transform:rotate(-45deg); margin:0 12px 2px 2px; transition:transform .2s;
+}
+details.topic[open] summary > span:first-child::before{transform:rotate(45deg)}
+.tcount{color:var(--muted); font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums}
+details.topic ul{list-style:none; margin:0 0 10px; padding:0}
+details.topic li{display:flex; gap:12px; align-items:baseline; padding:9px 0 9px 4px; border-top:1px solid var(--tint)}
+details.topic li a{flex:1; min-width:0; color:var(--ink); text-decoration:none; overflow-wrap:anywhere}
+details.topic li a:hover{color:var(--action); text-decoration:underline; text-underline-offset:3px}
+details.topic li.done a{color:var(--muted); text-decoration:line-through; text-decoration-color:var(--rule)}
+details.topic li.current{box-shadow:inset 2px 0 0 var(--action)}
+details.topic li input{width:16px; height:16px; accent-color:var(--ok); flex:none; margin:3px 0 0; padding:0; border:0}
+
+.empty{padding:18px 0; color:var(--muted); border-top:1px dashed var(--rule); border-bottom:1px dashed var(--rule)}
+.days{display:flex; gap:6px; flex-wrap:wrap}
+.days label{border:1px solid var(--rule); border-radius:4px; padding:5px 10px; cursor:pointer; color:var(--ink); font-size:14px; display:inline-flex; align-items:center; gap:6px}
+.days input{width:auto; margin:0; border:0; padding:0; accent-color:var(--action)}
+.log{white-space:pre-wrap; border-left:2px solid var(--rule); padding:4px 0 4px 14px; min-height:40px}
+
+.timer{text-align:left; padding-bottom:22px; border-bottom:1px solid var(--rule)}
+#focoTempo{font-family:var(--mono); font-size:4.2rem; font-weight:500; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+#focoFase{text-transform:uppercase; letter-spacing:.08em; font-size:12px}
+
+.chat{display:grid; gap:14px; max-height:55vh; overflow-y:auto; padding:4px 0}
+.msg{max-width:88%; white-space:pre-wrap; overflow-wrap:anywhere; padding:2px 0}
+.msg.user{justify-self:end; text-align:right; color:var(--action); font-weight:500}
+.msg.ai{justify-self:start; border-left:2px solid var(--rule); padding-left:12px}
+.status{min-height:1.2em; color:var(--muted); font-size:13px}
+.err{color:var(--danger)}
+ul.tips{margin:0; padding-left:18px}
+ul.tips li{margin-bottom:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div style="min-width:0">
+      <h1>Trilha de estudo</h1>
+      <small class="sub" id="resumoTopo">Cole sua playlist para começar.</small>
+    </div>
+    <div class="ring" role="img" id="ringBox" aria-label="Progresso do curso">
+      <svg viewBox="0 0 64 64">
+        <circle class="track" cx="32" cy="32" r="27" fill="none" stroke-width="5"></circle>
+        <circle class="fill" id="ringFill" cx="32" cy="32" r="27" fill="none" stroke-width="5" stroke-linecap="butt" stroke-dasharray="0 170"></circle>
+      </svg>
+      <div class="pct"><span id="pctTxt">0%</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="trilha" aria-selected="true">Trilha</button>
+    <button role="tab" data-tab="foco" aria-selected="false">Foco</button>
+    <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
+    <button role="tab" data-tab="resumos" aria-selected="false">Resumos</button>
+    <button role="tab" data-tab="tutor" aria-selected="false">Tutor</button>
+  </nav>
+
+  <!-- TRILHA -->
+  <section id="tab-trilha">
+    <div class="continue">
+      <div class="where">
+        <small>Último vídeo aberto</small>
+        <div id="ondeParei">Nenhum ainda</div>
+      </div>
+      <a id="continuar" class="btn" target="_blank" rel="noopener" hidden>Continuar de onde parei</a>
+    </div>
+
+    <div id="trilha"></div>
+
+    <details class="section" id="montar" style="margin-top:24px">
+      <summary style="cursor:pointer; font-weight:500">Montar ou substituir a trilha</summary>
+      <div class="stack" style="margin-top:14px">
+        <p class="muted">Uma linha por vídeo, no formato <code>Título | link</code>. Linhas só com texto e começando com <code>#</code> viram tópicos, por exemplo <code># Álgebra</code>.</p>
+        <textarea id="entrada" rows="8" placeholder="# Introdução&#10;Aula 1: o que é função | https://www.youtube.com/watch?v=...&#10;Aula 2: domínio | https://youtu.be/..."></textarea>
+        <div class="row">
+          <button class="btn" id="btnAdicionar">Adicionar à trilha</button>
+          <button class="btn ghost" id="btnSubstituir">Substituir tudo</button>
+          <button class="btn ghost" id="btnLimpar">Limpar</button>
+        </div>
+        <div class="status" id="statusTrilha"></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- FOCO -->
+  <section id="tab-foco" hidden>
+    <div class="timer stack">
+      <span id="focoFase" class="muted">Foco</span>
+      <div id="focoTempo">25:00</div>
+      <small id="focoCiclos">0 ciclo(s) concluído(s) nesta sessão</small>
+      <div class="row">
+        <button class="btn" id="focoBtn">Iniciar</button>
+        <button class="btn ghost" id="focoPular">Pular fase</button>
+        <button class="btn ghost" id="focoReset">Reiniciar</button>
+      </div>
+      <div class="status" id="focoAviso"></div>
+    </div>
+
+    <div class="section stack">
+      <h2>Técnica</h2>
+      <label>Escolha
+        <select id="focoModo">
+          <option value="pomodoro">Pomodoro (25/5)</option>
+          <option value="50-10">Blocos longos (50/10)</option>
+          <option value="ultradiano">Ciclo de 90 min (90/20)</option>
+          <option value="rapido">Blocos curtos (15/3)</option>
+          <option value="custom">Personalizado</option>
+        </select>
+      </label>
+      <div class="row" id="focoCustom" hidden>
+        <label style="flex:1; min-width:120px">Foco (min)
+          <input type="number" id="focoTrab" min="1" max="180" value="25">
+        </label>
+        <label style="flex:1; min-width:120px">Pausa (min)
+          <input type="number" id="focoPausa" min="1" max="60" value="5">
+        </label>
+      </div>
+      <p class="muted" id="focoDica"></p>
+      <p class="muted num" id="focoHoje"></p>
+    </div>
+
+    <div class="section">
+      <h2>Outras técnicas</h2>
+      <ul class="tips muted">
+        <li><strong style="color:var(--ink); font-weight:500">Blocos de tempo:</strong> reserve horários fixos na agenda para cada matéria.</li>
+        <li><strong style="color:var(--ink); font-weight:500">Recuperação ativa:</strong> feche o vídeo e explique o conteúdo com as suas palavras antes de ler o resumo.</li>
+        <li><strong style="color:var(--ink); font-weight:500">Repetição espaçada:</strong> revise o que aprendeu em 1, 3 e 7 dias.</li>
+        <li><strong style="color:var(--ink); font-weight:500">Regra dos 2 minutos:</strong> se uma tarefa leva menos de 2 minutos, faça agora.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- AGENDA -->
+  <section id="tab-agenda" hidden>
+    <div class="stack">
+      <h2>Lembrete diário</h2>
+      <div class="row">
+        <label style="flex:1; min-width:140px">Horário
+          <input type="time" id="hora">
+        </label>
+      </div>
+      <div>
+        <small class="muted">Dias da semana</small>
+        <div class="days" id="dias" style="margin-top:8px"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnSalvarAgenda">Salvar agenda</button>
+        <button class="btn ghost" id="btnPermissao">Ativar notificações</button>
+      </div>
+      <p class="muted" id="proximo"></p>
+      <p class="muted" style="font-size:13px">Os lembretes disparam enquanto esta página estiver aberta no navegador. Com a página fechada, nenhum aviso sai.</p>
+    </div>
+  </section>
+
+  <!-- RESUMOS -->
+  <section id="tab-resumos" hidden>
+    <div class="stack">
+      <h2>Resumo e palavras-chave por vídeo</h2>
+      <label>Vídeo
+        <select id="selVideo"></select>
+      </label>
+      <div id="editorVideo" class="stack"></div>
+    </div>
+
+    <div class="section stack">
+      <h2>Resumo do dia</h2>
+      <p class="muted" id="diaLista"></p>
+      <div class="row">
+        <button class="btn" id="btnResumoDia">Gerar resumo do dia com IA</button>
+      </div>
+      <div class="log" id="resumoDia">Nenhum resumo gerado hoje.</div>
+      <div class="status" id="statusDia"></div>
+    </div>
+  </section>
+
+  <!-- TUTOR -->
+  <section id="tab-tutor" hidden>
+    <div class="stack">
+      <h2>Tutor para lição de casa</h2>
+      <p class="muted">Pergunte sobre qualquer assunto. O tutor explica passo a passo e pede que você tente antes de dar a resposta final.</p>
+      <div class="stack" style="padding-bottom:22px; border-bottom:1px solid var(--rule)">
+        <h2 style="margin:0">Lição de casa dos vídeos</h2>
+        <div class="row" style="align-items:flex-end">
+          <label style="flex:1; min-width:180px">Base
+            <select id="licaoVideos">
+              <option value="concluidos">Vídeos concluídos</option>
+              <option value="ultimo">Último vídeo aberto</option>
+            </select>
+          </label>
+          <label style="width:120px">Exercícios
+            <input type="number" id="licaoQtd" min="10" max="20" value="15">
+          </label>
+          <button class="btn" id="btnLicao">Gerar lição</button>
+        </div>
+        <div class="status" id="statusLicao"></div>
+        <div id="licaoOut" class="stack"></div>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <form id="formTutor" class="row" style="flex-wrap:nowrap; align-items:flex-end">
+        <input id="pergunta" placeholder="Ex.: como resolver 2x + 3 = 11?" autocomplete="off" style="flex:1">
+        <button class="btn" type="submit" id="btnEnviar">Enviar</button>
+      </form>
+      <div class="row">
+        <button class="btn ghost sm" id="btnLimparChat">Limpar conversa</button>
+      </div>
+      <div class="status" id="statusTutor"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const KEY = 'trilha-estudo-v1';
+  const $ = s => document.querySelector(s);
+  const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const DIAS_LONGOS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+  const defaults = () => ({
+    videos: [], lastId: null,
+    schedule: { time: '19:00', days: [1,2,3,4,5] },
+    lastNotified: '', dias: {}, foco: {}, tutor: []
+  });
+
+  // Estado por visualização: fica no navegador desta pessoa.
+  let S;
+  try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); }
+  catch (e) { S = defaults(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const find = id => S.videos.find(v => v.id === id);
+
+  // ---------- Abas ----------
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    ['trilha','foco','agenda','resumos','tutor'].forEach(t => { $('#tab-' + t).hidden = t !== b.dataset.tab; });
+  }));
+
+  // ---------- Progresso e onde parei ----------
+  function renderRing() {
+    const total = S.videos.length;
+    const done = S.videos.filter(v => v.done).length;
+    const pct = total ? Math.round(done / total * 100) : 0;
+    const C = 2 * Math.PI * 27;
+    $('#ringFill').setAttribute('stroke-dasharray', `${(C * pct / 100).toFixed(2)} ${C.toFixed(2)}`);
+    $('#pctTxt').textContent = pct + '%';
+    $('#ringBox').setAttribute('aria-label', `Progresso do curso: ${pct}%`);
+    $('#resumoTopo').textContent = total ? `${done} de ${total} vídeos concluídos` : 'Cole sua playlist para começar.';
+  }
+
+  function renderOndeParei() {
+    const v = S.lastId && find(S.lastId);
+    const link = $('#continuar');
+    if (v) {
+      $('#ondeParei').textContent = v.title;
+      link.href = v.url; link.hidden = false;
+    } else {
+      $('#ondeParei').textContent = 'Nenhum ainda';
+      link.hidden = true; link.removeAttribute('href');
+    }
+  }
+
+  function renderTrilha() {
+    const box = $('#trilha');
+    if (!S.videos.length) {
+      box.innerHTML = '<div class="empty">Sua trilha está vazia. Abra "Montar ou substituir a trilha" abaixo e cole os vídeos da playlist.</div>';
+      return;
+    }
+    const grupos = new Map();
+    S.videos.forEach(v => { if (!grupos.has(v.topic)) grupos.set(v.topic, []); grupos.get(v.topic).push(v); });
+    let html = '';
+    for (const [topico, vs] of grupos) {
+      const d = vs.filter(v => v.done).length;
+      html += `<details class="topic" open>
+        <summary><span>${esc(topico)}</span><span class="tcount">${d}/${vs.length}</span></summary>
+        <ul>`;
+      for (const v of vs) {
+        html += `<li class="${v.done ? 'done' : ''} ${v.id === S.lastId ? 'current' : ''}">
+          <input type="checkbox" data-act="done" data-id="${v.id}" ${v.done ? 'checked' : ''} aria-label="Marcar como concluído: ${esc(v.title)}">
+          <a href="${esc(v.url)}" target="_blank" rel="noopener" data-act="abrir" data-id="${v.id}">${esc(v.title)}</a>
+        </li>`;
+      }
+      html += '</ul></details>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderTudo() {
+    renderRing(); renderOndeParei(); renderTrilha(); renderSelVideo(); renderDia();
+    renderAgenda(); renderChat(); renderFoco(); save();
+  }
+
+  // Delegação: marcar concluído e abrir vídeo (registra onde parei).
+  $('#trilha').addEventListener('change', e => {
+    const el = e.target.closest('input[data-act="done"]');
+    if (!el) return;
+    const v = find(el.dataset.id); if (!v) return;
+    v.done = el.checked;
+    v.doneAt = v.done ? ymd(new Date()) : '';
+    renderTudo();
+  });
+  $('#trilha').addEventListener('click', e => {
+    const a = e.target.closest('a[data-act="abrir"]');
+    if (!a) return;
+    S.lastId = a.dataset.id;
+    save(); renderOndeParei();
+    document.querySelectorAll('#trilha li').forEach(li => li.classList.remove('current'));
+    a.closest('li').classList.add('current');
+  });
+
+  // ---------- Montar trilha ----------
+  function parseTrilha(texto) {
+    let topico = 'Geral';
+    const out = [];
+    for (const raw of texto.split('\n')) {
+      const linha = raw.trim();
+      if (!linha) continue;
+      const m = linha.match(/https?:\/\/\S+/);
+      if (!m) { topico = linha.replace(/^#+\s*/, '').trim() || topico; continue; }
+      if (!/^https?:\/\//.test(m[0])) continue;
+      let titulo = linha.replace(m[0], '').replace(/^[\s|\-–:]+|[\s|\-–:]+$/g, '').trim();
+      if (!titulo) titulo = 'Vídeo ' + (out.length + 1);
+      out.push({ id: uid(), topic: topico, title: titulo, url: m[0], done: false, notes: '', summary: '', keywords: '', doneAt: '' });
+    }
+    return out;
+  }
+  const statusT = (msg, erro) => { const s = $('#statusTrilha'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
+
+  $('#btnAdicionar').addEventListener('click', () => {
+    const novos = parseTrilha($('#entrada').value);
+    if (!novos.length) return statusT('Nenhum link válido encontrado. Use http ou https.', true);
+    S.videos.push(...novos);
+    $('#entrada').value = '';
+    statusT(`${novos.length} vídeo(s) adicionados.`);
+    renderTudo();
+  });
+  $('#btnSubstituir').addEventListener('click', () => {
+    const novos = parseTrilha($('#entrada').value);
+    if (!novos.length) return statusT('Nenhum link válido encontrado. Use http ou https.', true);
+    S.videos = novos; S.lastId = null;
+    $('#entrada').value = '';
+    statusT(`Trilha substituída com ${novos.length} vídeo(s).`);
+    renderTudo();
+  });
+  // O navegador ignora confirm() dentro de artefatos; usamos dois cliques.
+  let limparArmado = false;
+  $('#btnLimpar').addEventListener('click', e => {
+    if (!limparArmado) {
+      limparArmado = true; e.currentTarget.textContent = 'Clique de novo para apagar tudo';
+      setTimeout(() => { limparArmado = false; e.currentTarget.textContent = 'Limpar'; }, 4000);
+      return;
+    }
+    limparArmado = false; e.currentTarget.textContent = 'Limpar';
+    S.videos = []; S.lastId = null; S.dias = {};
+    renderTudo();
+  });
+
+  // ---------- Agenda e lembretes ----------
+  const notifOK = typeof Notification !== 'undefined';
+  let diasSel = new Set(S.schedule.days);
+
+  function renderAgenda() {
+    $('#hora').value = S.schedule.time;
+    $('#dias').innerHTML = DIAS.map((d, i) =>
+      `<label><input type="checkbox" data-dia="${i}" ${diasSel.has(i) ? 'checked' : ''}>${d}</label>`).join('');
+    $('#btnPermissao').hidden = !notifOK || (notifOK && Notification.permission === 'granted');
+    renderProximo();
+  }
+  $('#dias').addEventListener('change', e => {
+    const i = Number(e.target.dataset.dia);
+    if (e.target.checked) diasSel.add(i); else diasSel.delete(i);
+  });
+  $('#btnSalvarAgenda').addEventListener('click', () => {
+    S.schedule = { time: $('#hora').value || '19:00', days: [...diasSel].sort() };
+    save(); renderProximo();
+    statusAgenda('Agenda salva.');
+  });
+  $('#btnPermissao').addEventListener('click', async () => {
+    if (!notifOK) return statusAgenda('Este navegador não suporta notificações.', true);
+    const r = await Notification.requestPermission();
+    statusAgenda(r === 'granted' ? 'Notificações ativadas.' : 'Permissão negada. O aviso aparecerá só dentro da página.', r !== 'granted');
+    renderAgenda();
+  });
+  function statusAgenda(msg, erro) { $('#proximo').textContent = msg; $('#proximo').className = erro ? 'err' : 'muted'; setTimeout(renderProximo, 3500); }
+
+  function proximoLembrete() {
+    const agora = new Date();
+    for (let k = 0; k < 8; k++) {
+      const d = new Date(agora); d.setDate(agora.getDate() + k);
+      const [h, m] = S.schedule.time.split(':').map(Number);
+      d.setHours(h, m, 0, 0);
+      if (d > agora && S.schedule.days.includes(d.getDay())) return d;
+    }
+    return null;
+  }
+  function renderProximo() {
+    const d = proximoLembrete();
+    if (!d) { $('#proximo').textContent = 'Escolha pelo menos um dia.'; return; }
+    const hoje = ymd(d) === ymd(new Date());
+    $('#proximo').textContent = `Próximo lembrete: ${hoje ? 'hoje' : DIAS_LONGOS[d.getDay()]} às ${S.schedule.time}.`;
+    $('#proximo').className = 'muted';
+  }
+
+  // Lembrete a cada 20 s, com trava para não repetir no mesmo minuto.
+  function remind() {
+    const proximo = S.videos.find(v => !v.done) || S.videos[S.videos.length - 1];
+    const corpo = proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.';
+    const banner = document.createElement('div');
+    banner.className = 'banner';
+    banner.innerHTML = `<span><strong style="font-weight:600">Hora de estudar.</strong> ${esc(corpo)}</span>`;
+    const fechar = document.createElement('button');
+    fechar.className = 'btn ghost sm'; fechar.textContent = 'Ok';
+    fechar.addEventListener('click', () => banner.remove());
+    banner.appendChild(fechar);
+    $('#tab-trilha').prepend(banner);
+    if (notifOK && Notification.permission === 'granted') {
+      try { new Notification('Hora de estudar', { body: corpo }); } catch (e) {}
+    }
+  }
+  setInterval(() => {
+    const agora = new Date();
+    const hm = pad(agora.getHours()) + ':' + pad(agora.getMinutes());
+    const chave = ymd(agora) + ' ' + hm;
+    if (S.schedule.days.includes(agora.getDay()) && hm === S.schedule.time && S.lastNotified !== chave) {
+      S.lastNotified = chave; save(); remind();
+    }
+  }, 20000);
+
+  // ---------- Resumos por vídeo ----------
+  function renderSelVideo() {
+    const sel = $('#selVideo');
+    const atual = sel.value;
+    if (!S.videos.length) { sel.innerHTML = '<option>Nenhum vídeo</option>'; sel.disabled = true; $('#editorVideo').innerHTML = ''; return; }
+    sel.disabled = false;
+    sel.innerHTML = S.videos.map(v => `<option value="${v.id}">${esc(v.topic)} · ${esc(v.title)}</option>`).join('');
+    if (atual && find(atual)) sel.value = atual;
+    renderEditor();
+  }
+  function renderEditor() {
+    const v = find($('#selVideo').value);
+    if (!v) return;
+    $('#editorVideo').innerHTML = `
+      <label>Suas anotações
+        <textarea id="fNotas" placeholder="O que você entendeu, dúvidas, trechos importantes">${esc(v.notes)}</textarea>
+      </label>
+      <label>Resumo
+        <textarea id="fResumo" rows="5">${esc(v.summary)}</textarea>
+      </label>
+      <label>Palavras-chave (separadas por vírgula)
+        <input id="fChaves" value="${esc(v.keywords)}">
+      </label>
+      <div class="row">
+        <button class="btn" id="btnSalvarVideo">Salvar</button>
+        <button class="btn ghost" id="btnIAVideo">Gerar resumo com IA</button>
+      </div>
+      <div class="status" id="statusVideo"></div>
+      <p class="muted" style="font-size:13px">A IA não assiste ao vídeo. Ela usa o título e as suas anotações. Escreva mais anotações para um resumo melhor.</p>`;
+  }
+  $('#selVideo').addEventListener('change', renderEditor);
+  $('#editorVideo').addEventListener('click', async e => {
+    const v = find($('#selVideo').value); if (!v) return;
+    if (e.target.id === 'btnSalvarVideo') {
+      v.notes = $('#fNotas').value; v.summary = $('#fResumo').value; v.keywords = $('#fChaves').value;
+      save(); renderTrilha(); $('#statusVideo').textContent = 'Salvo.';
+    }
+    if (e.target.id === 'btnIAVideo') {
+      v.notes = $('#fNotas').value;
+      const st = $('#statusVideo');
+      st.className = 'status'; st.textContent = 'Gerando...';
+      const prompt = `Vídeo: "${v.title}" (tópico: ${v.topic}).
+Anotações do aluno: ${v.notes || '(nenhuma)'}.
+Escreva em português:
+RESUMO: 4 a 6 linhas, claras, sem inventar conteúdo que não esteja nas anotações ou no título.
+PALAVRAS-CHAVE: 6 termos separados por vírgula.`;
+      try {
+        const out = await askIA([{ role: 'user', content: prompt }], null);
+        const m = out.match(/RESUMO:\s*([\s\S]*?)(?:PALAVRAS-CHAVE:|$)/i);
+        const k = out.match(/PALAVRAS-CHAVE:\s*(.+)/i);
+        v.summary = (m ? m[1] : out).trim();
+        v.keywords = k ? k[1].trim() : v.keywords;
+        save(); renderEditor(); renderTrilha();
+        $('#statusVideo').textContent = 'Resumo gerado. Revise antes de usar.';
+      } catch (err) { st.className = 'status err'; st.textContent = err.msg; }
+    }
+  });
+
+  // ---------- Resumo do dia ----------
+  function renderDia() {
+    const hoje = ymd(new Date());
+    const feitos = S.videos.filter(v => v.done && v.doneAt === hoje);
+    $('#diaLista').textContent = feitos.length
+      ? `Hoje você concluiu ${feitos.length} vídeo(s): ${feitos.map(v => v.title).join('; ')}.`
+      : 'Hoje ainda não há vídeos concluídos.';
+    $('#resumoDia').textContent = S.dias[hoje] || 'Nenhum resumo gerado hoje.';
+  }
+  $('#btnResumoDia').addEventListener('click', async () => {
+    const hoje = ymd(new Date());
+    const feitos = S.videos.filter(v => v.done && v.doneAt === hoje);
+    const st = $('#statusDia');
+    if (!feitos.length) { st.className = 'status err'; st.textContent = 'Conclua pelo menos um vídeo hoje para gerar o resumo.'; return; }
+    const materia = feitos.map(v => `- ${v.title} (${v.topic}). Anotações: ${v.notes || 'nenhuma'}`).join('\n');
+    st.className = 'status'; st.textContent = 'Gerando...';
+    try {
+      const out = await askIA([{ role: 'user', content:
+        `Faça o resumo da sessão de estudo de hoje em português: 1 parágrafo curto e 3 pontos de revisão para amanhã.\nVídeos concluídos:\n${materia}` }], null);
+      S.dias[hoje] = out.trim(); save(); renderDia();
+      st.textContent = 'Resumo do dia pronto.';
+    } catch (err) { st.className = 'status err'; st.textContent = err.msg; }
+  });
+
+  // ---------- IA (sample) ----------
+  // A página pede à IA da própria conta. O primeiro uso pede permissão ao usuário.
+  async function getSample() {
+    try {
+      if (!window.claude) return null;
+      return await Promise.race([
+        claude.use('sample'),
+        new Promise(r => setTimeout(() => r(null), 12000))
+      ]);
+    } catch (e) { return null; }
+  }
+  async function askIA(mensagens, onText) {
+    const ask = await getSample();
+    if (!ask) throw { msg: 'A IA não está disponível nesta visualização. Tente abrir o artefato no claude.ai.' };
+    try {
+      const r = await ask(mensagens, { onText: onText ? ({ text }) => onText(text) : undefined, modelTier: 'default' });
+      return r.text || '';
+    } catch (e) {
+      if (e && e.code === 'not_granted') throw { msg: 'Você não permitiu o uso da IA nesta página.' };
+      if (e && e.code === 'rate_limited') throw { msg: 'Muitas perguntas seguidas. Tente de novo em alguns instantes.' };
+      throw { msg: 'Não consegui gerar a resposta agora.' };
+    }
+  }
+
+  // ---------- Tutor ----------
+  const INSTRUCAO = `Você é um tutor paciente para lição de casa, em português. Explique o raciocínio passo a passo, dê uma pista antes da resposta final e, quando fizer sentido, proponha um exercício parecido para o aluno praticar. Se a pergunta não for de estudo, responda de forma breve e volte ao estudo.`;
+
+  function renderChat() {
+    const box = $('#chat');
+    if (!S.tutor.length) {
+      box.innerHTML = '<p class="muted">Escreva sua dúvida de qualquer matéria para começar.</p>';
+      return;
+    }
+    box.innerHTML = S.tutor.map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'ai'}">${esc(m.content)}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+  $('#formTutor').addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = $('#pergunta').value.trim();
+    if (!q) return;
+    $('#pergunta').value = '';
+    S.tutor.push({ role: 'user', content: q });
+    S.tutor = S.tutor.slice(-20);
+    const ai = { role: 'assistant', content: '' };
+    S.tutor.push(ai);
+    renderChat(); save();
+    const st = $('#statusTutor'); st.className = 'status'; st.textContent = 'Pensando...';
+    $('#btnEnviar').disabled = true;
+    // Monta o histórico sem a resposta vazia, com a instrução no primeiro turno.
+    const hist = S.tutor.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
+    hist[0] = { role: 'user', content: INSTRUCAO + '\n\n' + hist[0].content };
+    try {
+      await askIA(hist, t => {
+        ai.content = t;
+        const nodes = document.querySelectorAll('#chat .msg.ai');
+        if (nodes.length) nodes[nodes.length - 1].textContent = t;
+      });
+      st.textContent = '';
+    } catch (err) {
+      ai.content = err.msg; st.className = 'status err'; st.textContent = err.msg;
+    } finally {
+      $('#btnEnviar').disabled = false;
+      save(); renderChat();
+    }
+  });
+  $('#btnLimparChat').addEventListener('click', () => { S.tutor = []; save(); renderChat(); });
+
+  // ---------- Lição de casa (a partir dos vídeos) ----------
+  function renderLicao() {
+    const box = $('#licaoOut');
+    if (!S.licao) { box.innerHTML = ''; return; }
+    box.innerHTML = `<small class="num">${esc(S.licao.info)}</small>
+      <div style="white-space:pre-wrap">${esc(S.licao.exercicios)}</div>
+      ${S.licao.gabarito ? `<details><summary style="cursor:pointer; font-weight:500">Ver gabarito</summary><div style="white-space:pre-wrap; margin-top:8px">${esc(S.licao.gabarito)}</div></details>` : ''}`;
+  }
+  $('#btnLicao').addEventListener('click', async () => {
+    const st = $('#statusLicao');
+    const modo = $('#licaoVideos').value;
+    const base = modo === 'ultimo' ? [find(S.lastId)].filter(Boolean) : S.videos.filter(v => v.done);
+    if (!base.length) {
+      st.className = 'status err';
+      st.textContent = modo === 'ultimo' ? 'Abra um vídeo na trilha primeiro.' : 'Marque pelo menos um vídeo como concluído.';
+      return;
+    }
+    let qtd = parseInt($('#licaoQtd').value, 10);
+    if (!isFinite(qtd)) qtd = 15;
+    qtd = Math.min(20, Math.max(10, qtd));
+    $('#licaoQtd').value = qtd;
+    const lista = base.map(v => `- ${v.title} (tópico: ${v.topic})${v.notes ? '. Anotações do aluno: ' + v.notes : ''}${v.summary ? '. Resumo: ' + v.summary : ''}`).join('\n');
+    const prompt = `Crie uma lição de casa com exatamente ${qtd} exercícios em português, com base nos vídeos abaixo.
+Regras:
+- Misture os tipos: cálculo direto, interpretação de conceito, aplicação em problema e um ou dois desafios.
+- Em ordem crescente de dificuldade. Numere de 1 a ${qtd}.
+- Use apenas o que os títulos, anotações e resumos indicam. Se faltar detalhe, cubra o conceito do título.
+- Não escreva as respostas nos exercícios.
+Depois dos exercícios, escreva uma linha com exatamente "GABARITO:" e, em seguida, uma linha por exercício com a resposta curta.
+Vídeos:
+${lista}`;
+    st.className = 'status'; st.textContent = 'Gerando lição de casa...';
+    $('#btnLicao').disabled = true;
+    try {
+      const out = await askIA([{ role: 'user', content: prompt }], null);
+      const i = out.search(/GABARITO:/i);
+      const exercicios = (i >= 0 ? out.slice(0, i) : out).trim();
+      const gabarito = i >= 0 ? out.slice(i).replace(/^GABARITO:\s*/i, '').trim() : '';
+      S.licao = { info: `${qtd} exercícios · ${base.length} vídeo(s) · ${new Date().toLocaleDateString('pt-BR')}`, exercicios, gabarito };
+      save(); renderLicao();
+      st.textContent = 'Lição pronta. Tente antes de abrir o gabarito.';
+    } catch (err) { st.className = 'status err'; st.textContent = err.msg; }
+    finally { $('#btnLicao').disabled = false; }
+  });
+
+  // ---------- Foco (cronômetro) ----------
+  const PRESETS = {
+    pomodoro:   { trab: 25, pausa: 5,  dica: 'Pomodoro: 25 min de foco e 5 de pausa. Depois de 4 ciclos, faça uma pausa longa de 15 a 20 min.' },
+    '50-10':    { trab: 50, pausa: 10, dica: 'Blocos longos para cálculo, revisão de provas ou problemas que pedem concentração profunda.' },
+    ultradiano: { trab: 90, pausa: 20, dica: 'Respeita os ciclos naturais de atenção. Bom para uma única matéria por vez.' },
+    rapido:     { trab: 15, pausa: 3,  dica: 'Para começar quando a energia está baixa. Facilita sentar e começar.' },
+    custom:     { trab: 25, pausa: 5,  dica: 'Defina os seus próprios tempos de foco e pausa.' }
+  };
+  const clampMin = (v, d) => { const n = parseInt(v, 10); return isFinite(n) && n > 0 ? Math.min(n, 180) : d; };
+  const T = { modo: 'pomodoro', fase: 'trab', trab: 25, pausa: 5, restante: 25 * 60, fim: 0, rodando: false, ciclos: 0 };
+  const fmt = s => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  const duracaoFase = () => (T.fase === 'trab' ? T.trab : T.pausa) * 60;
+  const restanteAgora = () => T.rodando ? Math.max(0, Math.round((T.fim - Date.now()) / 1000)) : T.restante;
+
+  function renderFoco() {
+    $('#focoTempo').textContent = fmt(restanteAgora());
+    $('#focoFase').textContent = T.fase === 'trab' ? 'Foco' : 'Pausa';
+    $('#focoBtn').textContent = T.rodando ? 'Pausar' : 'Iniciar';
+    $('#focoCiclos').textContent = `${T.ciclos} ciclo(s) concluído(s) nesta sessão`;
+    const h = S.foco && S.foco[ymd(new Date())];
+    $('#focoHoje').textContent = h ? `Hoje: ${h.min} min de foco em ${h.ciclos} ciclo(s).` : 'Hoje: nenhum ciclo de foco concluído ainda.';
+  }
+  // Registra o ciclo de foco só quando termina sozinho; pular não conta.
+  function trocarFase(concluida) {
+    if (concluida && T.fase === 'trab') {
+      S.foco = S.foco || {};
+      const hoje = ymd(new Date());
+      const reg = S.foco[hoje] || { min: 0, ciclos: 0 };
+      reg.min += T.trab; reg.ciclos += 1; S.foco[hoje] = reg;
+      T.ciclos += 1; save();
+    }
+    T.fase = T.fase === 'trab' ? 'pausa' : 'trab';
+    T.restante = duracaoFase();
+    T.fim = Date.now() + T.restante * 1000;
+  }
+  function avisoFoco(msg) {
+    $('#focoAviso').textContent = msg;
+    if (notifOK && Notification.permission === 'granted') {
+      try { new Notification('Cronômetro de estudo', { body: msg }); } catch (e) {}
+    }
+  }
+  $('#focoBtn').addEventListener('click', () => {
+    if (T.rodando) { T.restante = restanteAgora(); T.rodando = false; }
+    else { T.fim = Date.now() + T.restante * 1000; T.rodando = true; }
+    renderFoco();
+  });
+  $('#focoPular').addEventListener('click', () => {
+    const estava = T.rodando;
+    T.rodando = true; trocarFase(false); T.rodando = estava;
+    if (!estava) T.restante = duracaoFase();
+    renderFoco();
+  });
+  $('#focoReset').addEventListener('click', () => {
+    T.rodando = false; T.fase = 'trab'; T.restante = T.trab * 60;
+    $('#focoAviso').textContent = ''; renderFoco();
+  });
+  function aplicarModo() {
+    T.rodando = false; T.fase = 'trab'; T.restante = T.trab * 60;
+    $('#focoAviso').textContent = ''; renderFoco();
+  }
+  $('#focoModo').addEventListener('change', e => {
+    T.modo = e.target.value;
+    const p = PRESETS[T.modo];
+    $('#focoCustom').hidden = T.modo !== 'custom';
+    if (T.modo !== 'custom') { T.trab = p.trab; T.pausa = p.pausa; }
+    else { T.trab = clampMin($('#focoTrab').value, 25); T.pausa = clampMin($('#focoPausa').value, 5); }
+    $('#focoTrab').value = T.trab; $('#focoPausa').value = T.pausa;
+    $('#focoDica').textContent = p.dica;
+    aplicarModo();
+  });
+  ['#focoTrab', '#focoPausa'].forEach(sel => $(sel).addEventListener('change', () => {
+    T.trab = clampMin($('#focoTrab').value, 25);
+    T.pausa = clampMin($('#focoPausa').value, 5);
+    $('#focoTrab').value = T.trab; $('#focoPausa').value = T.pausa;
+    aplicarModo();
+  }));
+  // Atualiza a cada segundo; ao chegar a zero, troca de fase e segue sozinho.
+  setInterval(() => {
+    if (!T.rodando) return;
+    if (Date.now() >= T.fim) {
+      const era = T.fase;
+      trocarFase(true);
+      avisoFoco(era === 'trab' ? 'Foco concluído. Pausa começando.' : 'Pausa terminou. Próximo ciclo de foco.');
+    }
+    renderFoco();
+  }, 1000);
+
+  // ---------- Início ----------
+  $('#focoDica').textContent = PRESETS[T.modo].dica;
+  renderTudo();
+  renderLicao();
+})();
+</script>
+</body>
+</html>
