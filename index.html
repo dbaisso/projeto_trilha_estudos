@@ -215,6 +215,12 @@ ul.tips li{margin-bottom:6px}
 .postit:active{cursor:grabbing}
 .postit button{cursor:pointer}
 .postit .btn{border-color:var(--postit-ink); background:transparent; color:var(--postit-ink)}
+.postit-barra{display:inline-flex; align-items:center; gap:2px}
+.postit-x{background:transparent; border:0; color:var(--postit-ink); font-size:18px; line-height:1; padding:2px 6px; cursor:pointer; border-radius:3px}
+.postit-x:hover{background:var(--postit-rule)}
+.postit.mini{width:min(240px, calc(100vw - 32px))}
+.postit.mini .postit-corpo,.postit.mini .postit-acoes{display:none}
+.postit.mini .postit-topo{border-bottom:0}
 .postit .btn.primario{background:var(--postit-ink); color:var(--postit)}
 @media (prefers-reduced-motion: reduce){.postit{animation:none}}
 
@@ -430,27 +436,18 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     </form>
 
     <div class="section stack">
-      <h2>Lembrete diário</h2>
-      <div class="row">
-        <label style="flex:1; min-width:140px">Horário
-          <input type="time" id="hora">
-        </label>
-      </div>
-      <div>
-        <small class="muted">Dias da semana</small>
-        <div class="days" id="dias" style="margin-top:8px"></div>
-      </div>
+      <h2>Lembrete</h2>
       <label>Texto do post-it
-        <textarea id="textoLembrete" rows="2" maxlength="160" placeholder="ex.: Hora de revisar integrais"></textarea>
+        <textarea id="textoLembrete" rows="3" maxlength="160" placeholder="ex.: Hora de revisar integrais"></textarea>
       </label>
       <div class="row">
-        <button class="btn" id="btnSalvarAgenda">Salvar agenda</button>
+        <button class="btn" id="btnSalvarLembrete">Salvar lembrete</button>
+        <button class="btn ghost" id="btnMostrarPostit">Mostrar post-it agora</button>
         <button class="btn ghost" id="btnPermissao">Ativar notificações</button>
         <button class="btn ghost" id="btnTestarSom">Testar som do alarme</button>
-        <button class="btn ghost" id="btnMostrarPostit">Mostrar post-it agora</button>
       </div>
       <p class="muted" id="proximo"></p>
-      <p class="muted" style="font-size:13px">No horário marcado, aparece um post-it na tela. Ele não toca som. Isso acontece enquanto esta página estiver aberta no navegador.</p>
+      <p class="muted" style="font-size:13px">O lembrete aparece como post-it na tela quando você clica em "Mostrar post-it agora". Compromissos marcados com "Avisar no horário" também mostram um post-it no horário.</p>
     </div>
 
   </section>
@@ -572,8 +569,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
 
   const defaults = () => ({
     trilhas: [], ativa: null, lastId: null,
-    schedule: { time: '19:00', days: [1,2,3,4,5] },
-    lastNotified: '', dias: {}, foco: {}, tutor: [], licao: null, log: [], links: [], compromissos: []
+    lembrete: '', dias: {}, foco: {}, tutor: [], licao: null, log: [], links: [], compromissos: []
   });
 
   // Estado por visualização: fica no navegador desta pessoa.
@@ -588,6 +584,9 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     delete S.videos;
   }
   if (!Array.isArray(S.trilhas)) S.trilhas = [];
+  // Migração: o lembrete antigo guardava o texto dentro de S.schedule.
+  if (!S.lembrete && S.schedule && S.schedule.texto) S.lembrete = S.schedule.texto;
+  delete S.schedule;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
   // ---------- Helpers de trilhas ----------
@@ -1009,7 +1008,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       const chave = c.id + ' ' + k + ' ' + hm;
       if (avisosFeitos.has(chave)) return;
       avisosFeitos.add(chave);
-      remind(`${c.titulo} · ${c.inicio}–${c.fim}`);
+      remind(`${c.titulo} · ${c.inicio}–${c.fim}`, { tipo: 'compromisso', id: c.id });
     });
   }, 20000);
 
@@ -1125,24 +1124,14 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
 
   // ---------- Agenda e lembretes ----------
   const notifOK = typeof Notification !== 'undefined';
-  let diasSel = new Set(S.schedule.days);
-
   function renderAgenda() {
-    $('#hora').value = S.schedule.time;
-    $('#textoLembrete').value = S.schedule.texto || '';
-    $('#dias').innerHTML = DIAS.map((d, i) =>
-      `<label><input type="checkbox" data-dia="${i}" ${diasSel.has(i) ? 'checked' : ''}>${d}</label>`).join('');
+    $('#textoLembrete').value = S.lembrete || '';
     $('#btnPermissao').hidden = !notifOK || (notifOK && Notification.permission === 'granted');
-    renderProximo();
   }
-  $('#dias').addEventListener('change', e => {
-    const i = Number(e.target.dataset.dia);
-    if (e.target.checked) diasSel.add(i); else diasSel.delete(i);
-  });
-  $('#btnSalvarAgenda').addEventListener('click', () => {
-    S.schedule = { time: $('#hora').value || '19:00', days: [...diasSel].sort(), texto: $('#textoLembrete').value.trim() };
-    save(); renderProximo();
-    statusAgenda('Agenda salva.');
+  $('#btnSalvarLembrete').addEventListener('click', () => {
+    S.lembrete = $('#textoLembrete').value.trim();
+    save();
+    statusAgenda('Lembrete salvo. Use "Mostrar post-it agora" para vê-lo.');
   });
   $('#btnPermissao').addEventListener('click', async () => {
     if (!notifOK) return statusAgenda('Este navegador não suporta notificações.', true);
@@ -1150,24 +1139,10 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     statusAgenda(r === 'granted' ? 'Notificações ativadas.' : 'Permissão negada. O aviso aparecerá só dentro da página.', r !== 'granted');
     renderAgenda();
   });
-  function statusAgenda(msg, erro) { $('#proximo').textContent = msg; $('#proximo').className = erro ? 'err' : 'muted'; setTimeout(renderProximo, 3500); }
-
-  function proximoLembrete() {
-    const agora = new Date();
-    for (let k = 0; k < 8; k++) {
-      const d = new Date(agora); d.setDate(agora.getDate() + k);
-      const [h, m] = S.schedule.time.split(':').map(Number);
-      d.setHours(h, m, 0, 0);
-      if (d > agora && S.schedule.days.includes(d.getDay())) return d;
-    }
-    return null;
-  }
-  function renderProximo() {
-    const d = proximoLembrete();
-    if (!d) { $('#proximo').textContent = 'Escolha pelo menos um dia.'; return; }
-    const hoje = ymd(d) === ymd(new Date());
-    $('#proximo').textContent = `Próximo lembrete: ${hoje ? 'hoje' : DIAS_LONGOS[d.getDay()]} às ${S.schedule.time}.`;
-    $('#proximo').className = 'muted';
+  function statusAgenda(msg, erro) {
+    $('#proximo').textContent = msg;
+    $('#proximo').className = erro ? 'err' : 'muted';
+    setTimeout(() => { $('#proximo').textContent = ''; }, 3500);
   }
 
   // ---------- Som e atenção do alarme ----------
@@ -1196,7 +1171,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   }
   $('#btnTestarSom').addEventListener('click', () => { liberarSom(); tocarAlarme(); });
   $('#btnMostrarPostit').addEventListener('click', () => {
-    mostrarPostit(S.schedule.texto || 'Hora da sua sessão de estudo.', 'Hora de estudar');
+    mostrarPostit(S.lembrete || 'Hora da sua sessão de estudo.', 'Lembrete', { tipo: 'lembrete' });
   });
   // O título da aba pisca até a pessoa voltar para a página.
   const TITULO = document.title;
@@ -1236,34 +1211,57 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     alca.addEventListener('pointerup', parar);
     alca.addEventListener('pointercancel', parar);
   }
-  function mostrarPostit(corpo, titulo) {
+  // fonte: de onde veio o lembrete ({tipo:'lembrete'} ou {tipo:'compromisso', id}). Usada pelo botão Excluir.
+  function apagarFonte(fonte) {
+    if (!fonte) return;
+    if (fonte.tipo === 'lembrete') { S.lembrete = ''; save(); renderAgenda(); }
+    if (fonte.tipo === 'compromisso') { S.compromissos = S.compromissos.filter(c => c.id !== fonte.id); save(); renderAgendaCal(); }
+  }
+  function mostrarPostit(corpo, titulo, fonte) {
     const n = document.createElement('div');
     const abertos = document.querySelectorAll('.postit').length;
     n.className = 'postit';
     n.setAttribute('role', 'status');
     n.style.setProperty('--rot', (abertos % 2 ? 1 : -1) + 'deg');
     n.style.top = (112 + abertos * 26) + 'px';
-    n.innerHTML = `<div class="postit-topo"><span>${esc(titulo)}</span><span class="num">${pad(new Date().getHours())}:${pad(new Date().getMinutes())}</span></div>
+    n.innerHTML = `<div class="postit-topo">
+        <span>${esc(titulo)}</span>
+        <span class="postit-barra">
+          <span class="num">${pad(new Date().getHours())}:${pad(new Date().getMinutes())}</span>
+          <button class="postit-x" type="button" data-acao="minimizar" aria-label="Minimizar">–</button>
+          <button class="postit-x" type="button" data-acao="fechar" aria-label="Fechar">×</button>
+        </span>
+      </div>
       <div class="postit-corpo">${esc(corpo)}</div>
       <div class="postit-acoes">
-        <button class="btn primario sm" type="button" data-acao="ok">Ok</button>
         <button class="btn sm" type="button" data-acao="adiar">Adiar 10 min</button>
+        ${fonte ? '<button class="btn ghost sm" type="button" data-acao="excluir">Excluir</button>' : ''}
       </div>`;
     document.body.appendChild(n);
     n.addEventListener('click', e => {
       const b = e.target.closest('[data-acao]');
       if (!b) return;
+      const acao = b.dataset.acao;
+      if (acao === 'minimizar') {
+        const mini = n.classList.toggle('mini');
+        b.textContent = mini ? '+' : '–';
+        b.setAttribute('aria-label', mini ? 'Expandir' : 'Minimizar');
+        return;
+      }
+      if (acao === 'excluir') {
+        return armar(b, 'Confirmar exclusão', 'Excluir', () => { apagarFonte(fonte); n.remove(); });
+      }
       n.remove();
-      if (b.dataset.acao === 'adiar') setTimeout(() => mostrarPostit(corpo, titulo), 10 * 60 * 1000);
+      if (acao === 'adiar') setTimeout(() => mostrarPostit(corpo, titulo, fonte), 10 * 60 * 1000);
     });
     arrastar(n, n);
   }
   // Lembrete: post-it na tela, som, título da aba piscando e notificação do sistema (se permitida).
-  function remind(corpoFixo) {
+  function remind(corpoFixo, fonte) {
     const lista = todos();
     const proximo = lista.find(v => !v.done) || lista[lista.length - 1];
     const corpo = corpoFixo || (proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.');
-    mostrarPostit(corpo, 'Hora de estudar');
+    mostrarPostit(corpo, 'Hora de estudar', fonte);
     chamarAtencao();
     if (notifOK && Notification.permission === 'granted') {
       try {
@@ -1273,14 +1271,6 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       } catch (e) {}
     }
   }
-  setInterval(() => {
-    const agora = new Date();
-    const hm = pad(agora.getHours()) + ':' + pad(agora.getMinutes());
-    const chave = ymd(agora) + ' ' + hm;
-    if (S.schedule.days.includes(agora.getDay()) && hm === S.schedule.time && S.lastNotified !== chave) {
-      S.lastNotified = chave; save(); remind(S.schedule.texto || undefined);
-    }
-  }, 20000);
 
   // ---------- Resumos por vídeo (todas as trilhas) ----------
   function renderSelVideo() {
