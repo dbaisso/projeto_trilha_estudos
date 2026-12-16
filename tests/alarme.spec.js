@@ -57,7 +57,6 @@ test('o lembrete sem horário não aparece sozinho na tela', async ({ page }) =>
   await c.abrirPagina(page);
   await c.irAba(page, 'agenda');
   await page.fill('#textoLembrete', 'Só aparece se eu mostrar');
-  await page.click('#btnSalvarLembrete');
   await page.clock.runFor(60 * 60 * 1000);
   await expect(page.locator('.postit')).toHaveCount(0);
 });
@@ -119,19 +118,6 @@ test('o post-it pode ser arrastado pelo cabeçalho', async ({ page }) => {
   expect(depois.y > antes.y + 30).toBe(true);
 });
 
-test('Adiar 10 min faz o post-it voltar depois', async ({ page }) => {
-  await page.clock.install({ time: HORA_FIXA });
-  await c.abrirPagina(page);
-  await c.irAba(page, 'agenda');
-  await compromissoAs10(page);
-  await page.clock.runFor(20_000);
-  await page.click('.postit [data-acao="adiar"]');
-  await expect(page.locator('.postit')).toHaveCount(0);
-  await page.clock.runFor(10 * 60 * 1000 + 1_000);
-  await expect(page.locator('.postit')).toHaveCount(1);
-});
-
-
 test('o texto do compromisso aparece no post-it no horário dele', async ({ page }) => {
   await page.clock.install({ time: HORA_FIXA });
   await c.abrirPagina(page);
@@ -145,7 +131,6 @@ test('Mostrar post-it agora exibe o post-it com o texto do lembrete', async ({ p
   await c.abrirPagina(page);
   await c.irAba(page, 'agenda');
   await page.fill('#textoLembrete', 'Estudar física');
-  await page.click('#btnSalvarLembrete');
   await page.click('#btnMostrarPostit');
   await expect(page.locator('.postit')).toHaveCount(1);
   await expect(page.locator('.postit-corpo')).toHaveText('Estudar física');
@@ -185,7 +170,6 @@ test('o post-it não toca som, nem no horário nem no botão de mostrar', async 
   await c.irAba(page, 'agenda');
   await compromissoAs10(page, 'Sem som');
   await page.fill('#textoLembrete', 'Sem som');
-  await page.click('#btnSalvarLembrete');
   await page.click('#btnMostrarPostit');
   await page.clock.runFor(20_000);
   await expect(page.locator('.postit')).toHaveCount(2);
@@ -208,7 +192,6 @@ test('fechar remove o post-it sem apagar o lembrete', async ({ page }) => {
   await c.abrirPagina(page);
   await c.irAba(page, 'agenda');
   await page.fill('#textoLembrete', 'Manter este texto');
-  await page.click('#btnSalvarLembrete');
   await page.click('#btnMostrarPostit');
   await page.click('.postit [data-acao="fechar"]');
   await expect(page.locator('.postit')).toHaveCount(0);
@@ -221,7 +204,6 @@ test('excluir pede confirmação e apaga o texto do lembrete', async ({ page }) 
   await c.abrirPagina(page);
   await c.irAba(page, 'agenda');
   await page.fill('#textoLembrete', 'Apagar este texto');
-  await page.click('#btnSalvarLembrete');
   await page.click('#btnMostrarPostit');
   await page.click('.postit [data-acao="excluir"]');
   await expect(page.locator('.postit [data-acao="excluir"]')).toHaveText('Confirmar exclusão');

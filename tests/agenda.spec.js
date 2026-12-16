@@ -6,12 +6,6 @@ test.beforeEach(async ({ page }) => {
   await c.irAba(page, 'agenda');
 });
 
-test('salvar o lembrete mostra a confirmação', async ({ page }) => {
-  await page.fill('#textoLembrete', 'Revisar funções');
-  await page.click('#btnSalvarLembrete');
-  await expect(page.locator('#proximo')).toContainText('Lembrete salvo', { timeout: 5000 });
-});
-
 test('a seção do lembrete não tem horário nem dias da semana', async ({ page }) => {
   const secao = page.locator('#tab-agenda');
   await expect(secao).not.toContainText('Lembrete diário');
@@ -105,7 +99,6 @@ test('a seção do lembrete não tem horário nem dias da semana', async ({ page
 
 test('o texto do lembrete continua depois de recarregar', async ({ page }) => {
   await page.fill('#textoLembrete', 'Revisar derivadas');
-  await page.click('#btnSalvarLembrete');
   await page.reload();
   await c.irAba(page, 'agenda');
   await expect(page.locator('#textoLembrete')).toHaveValue('Revisar derivadas');

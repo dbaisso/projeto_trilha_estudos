@@ -456,7 +456,6 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
         <textarea id="textoLembrete" rows="3" maxlength="160" placeholder="ex.: Hora de revisar integrais"></textarea>
       </label>
       <div class="row">
-        <button class="btn" id="btnSalvarLembrete">Salvar lembrete</button>
         <button class="btn ghost" id="btnMostrarPostit">Mostrar post-it agora</button>
       </div>
       <p class="muted" id="proximo"></p>
@@ -1281,10 +1280,10 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   function renderAgenda() {
     $('#textoLembrete').value = S.lembrete || '';
   }
-  $('#btnSalvarLembrete').addEventListener('click', () => {
+  // O lembrete é salvo enquanto a pessoa digita; não há botão de salvar.
+  $('#textoLembrete').addEventListener('input', () => {
     S.lembrete = $('#textoLembrete').value.trim();
     save();
-    statusAgenda('Lembrete salvo. Use "Mostrar post-it agora" para vê-lo.');
   });
   function statusAgenda(msg, erro) {
     $('#proximo').textContent = msg;
@@ -1336,7 +1335,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pararAtencao(); });
 
   // Lembrete a cada 20 s, com trava para não repetir no mesmo minuto.
-  // Post-it: fica flutuando por cima de qualquer aba, até a pessoa fechar ou adiar.
+  // Post-it: fica flutuando por cima de qualquer aba, até a pessoa fechar ou excluir.
   function arrastar(el, alca) {
     let x0 = 0, y0 = 0, l0 = 0, t0 = 0, ativo = false;
     alca.addEventListener('pointerdown', e => {
@@ -1381,7 +1380,6 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       </div>
       <div class="postit-corpo">${esc(corpo)}</div>
       <div class="postit-acoes">
-        <button class="btn sm" type="button" data-acao="adiar">Adiar 10 min</button>
         ${fonte ? '<button class="btn ghost sm" type="button" data-acao="excluir">Excluir</button>' : ''}
       </div>`;
     document.body.appendChild(n);
@@ -1399,7 +1397,6 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
         return armar(b, 'Confirmar exclusão', 'Excluir', () => { apagarFonte(fonte); n.remove(); });
       }
       n.remove();
-      if (acao === 'adiar') setTimeout(() => mostrarPostit(corpo, titulo, fonte), 10 * 60 * 1000);
     });
     arrastar(n, n);
   }
