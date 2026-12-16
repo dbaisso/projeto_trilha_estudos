@@ -1,1 +1,4 @@
 backend/out/
+
+# Registro de atividades (gerado localmente, não vai para o GitHub)
+backend/registro/

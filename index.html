@@ -202,6 +202,19 @@ ul.tips li{margin-bottom:6px}
 .link-grupo{display:grid; gap:4px; margin-top:18px}
 .link-grupo h3{font-family:var(--serif); font-weight:600; font-size:1.2rem; margin:0}
 
+/* Post-it flutuante (lembretes) */
+:root{--postit:#f6ecb0; --postit-ink:#2b2a1d; --postit-rule:#e0d384}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--postit:#3a3517; --postit-ink:#f3eed2; --postit-rule:#5b5329}}
+:root[data-theme="dark"]{--postit:#3a3517; --postit-ink:#f3eed2; --postit-rule:#5b5329}
+.postit{position:fixed; right:16px; z-index:50; width:min(300px, calc(100vw - 32px)); background:var(--postit); color:var(--postit-ink); border-radius:2px 2px 8px 8px; box-shadow:0 12px 26px rgba(0,0,0,.24), 0 2px 4px rgba(0,0,0,.14); transform:rotate(var(--rot,-1deg)); animation:postitEntra .35s ease-out; touch-action:none}
+@keyframes postitEntra{from{opacity:0; transform:translateY(-10px) rotate(var(--rot,-1deg))} to{opacity:1; transform:rotate(var(--rot,-1deg))}}
+.postit-topo{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px 7px 14px; border-bottom:1px dashed var(--postit-rule); font-size:12px; letter-spacing:.06em; text-transform:uppercase; cursor:grab; user-select:none}
+.postit-corpo{padding:12px 14px 0; font-family:var(--serif); font-size:1.2rem; line-height:1.35; overflow-wrap:anywhere; white-space:pre-wrap}
+.postit-acoes{display:flex; gap:8px; flex-wrap:wrap; padding:14px 14px 2px}
+.postit .btn{border-color:var(--postit-ink); background:transparent; color:var(--postit-ink)}
+.postit .btn.primario{background:var(--postit-ink); color:var(--postit)}
+@media (prefers-reduced-motion: reduce){.postit{animation:none}}
+
 /* Popup de conclusão do dia */
 dialog#popupDia{border:1px solid var(--rule); border-radius:10px; padding:32px 28px; width:min(420px, calc(100vw - 32px)); background:var(--bg); color:var(--ink); box-shadow:0 18px 48px rgba(0,0,0,.28)}
 dialog#popupDia::backdrop{background:rgba(10,12,18,.55)}
@@ -433,18 +446,6 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       <p class="muted" style="font-size:13px">Os lembretes disparam enquanto esta página estiver aberta no navegador. Com a página fechada, nenhum aviso sai.</p>
     </div>
 
-    <div class="card" style="margin-top:20px">
-      <details id="detalheLog">
-        <summary style="cursor:pointer; font-weight:500">Registro de atividades</summary>
-        <p class="muted" style="font-size:13px">Cada clique, mudança e erro fica registrado aqui, com data e hora. O texto das suas anotações não entra no registro.</p>
-        <div class="row" style="gap:8px; margin-bottom:10px">
-          <button class="btn ghost sm" id="btnBaixarLog">Baixar registro (.txt)</button>
-          <button class="btn ghost sm" id="btnLimparLog">Limpar registro</button>
-          <small class="num muted" id="contaLog"></small>
-        </div>
-        <ol id="logLista" class="num" style="font-size:12px; max-height:320px; overflow:auto; padding-left:20px; margin:0"></ol>
-      </details>
-    </div>
   </section>
 
   <!-- POPUP DE CONCLUSÃO DO DIA -->
@@ -723,26 +724,37 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     $('#player').hidden = true;
   });
 
-  // ---------- Registro de atividades ----------
-  // Guarda ações da própria página (cliques, mudanças, erros) com data e hora, no navegador desta pessoa.
-  // Por privacidade, não grava o texto digitado (anotações, resumos, perguntas).
+  // ---------- Registro de atividades (vai para um arquivo no computador, não aparece na página) ----------
+  // Cliques, mudanças e erros são enviados ao servidor local (backend/registro/atividades.txt).
+  // Sem servidor, ficam guardados neste navegador e são enviados na próxima vez.
+  // Por privacidade, nunca gravamos o texto digitado (anotações, resumos, perguntas).
   const LIMITE_LOG = 1000;
+  let envioT = null;
   function registrar(acao, detalhe) {
     S.log = S.log || [];
     S.log.push({ t: new Date().toISOString(), a: acao, d: detalhe || '' });
     if (S.log.length > LIMITE_LOG) S.log = S.log.slice(-LIMITE_LOG);
     save();
-    renderLog();
+    clearTimeout(envioT);
+    envioT = setTimeout(enviarRegistro, 2000);
+  }
+  function enviarRegistro() {
+    const pend = (S.log || []).slice();
+    if (!pend.length) return;
+    const linhas = pend.map(x => `${x.t}\t${x.a}\t${x.d}`);
+    fetch(`${SERVIDOR}/api/registro`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ linhas })
+    }).then(r => {
+      if (!r.ok) throw new Error('servidor recusou');
+      S.log = (S.log || []).filter(x => !pend.includes(x));
+      save();
+    }).catch(() => { /* sem servidor: continua guardado e tenta de novo depois */ });
   }
   function rotulo(el) {
     const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     return el.id || el.dataset.act || el.dataset.tab || el.getAttribute('aria-label') || txt || el.tagName.toLowerCase();
-  }
-  function renderLog() {
-    const lista = $('#logLista');
-    const itens = (S.log || []).slice(-200).reverse();
-    lista.innerHTML = itens.map(x => `<li>${esc(new Date(x.t).toLocaleString('pt-BR'))} · ${esc(x.a)}${x.d ? ' · ' + esc(x.d) : ''}</li>`).join('');
-    $('#contaLog').textContent = `${(S.log || []).length} registro(s)`;
   }
   document.addEventListener('click', e => {
     const el = e.target.closest('button, a, summary, [data-tab], [data-abrir], [data-act]');
@@ -754,16 +766,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     registrar('mudança', rotulo(el) + (el.type === 'checkbox' ? (el.checked ? ' (marcado)' : ' (desmarcado)') : ''));
   }, true);
   window.addEventListener('error', e => registrar('erro', (e.message || '').slice(0, 120)));
-  $('#btnLimparLog').addEventListener('click', () => { S.log = []; save(); renderLog(); });
-  $('#btnBaixarLog').addEventListener('click', () => {
-    const linhas = (S.log || []).map(x => `${x.t}\t${x.a}\t${x.d}`);
-    const blob = new Blob([`Registro de atividades - Trilha de estudo\n` + linhas.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'registro-trilha-estudo.txt';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
+  setInterval(enviarRegistro, 30000);
 
   // ---------- Conclusão do dia (tela inicial) ----------
   const popupDia = $('#popupDia');
@@ -1200,18 +1203,56 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pararAtencao(); });
 
   // Lembrete a cada 20 s, com trava para não repetir no mesmo minuto.
+  // Post-it: fica flutuando por cima de qualquer aba, até a pessoa fechar ou adiar.
+  function arrastar(el, alca) {
+    let x0 = 0, y0 = 0, l0 = 0, t0 = 0, ativo = false;
+    alca.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const r = el.getBoundingClientRect();
+      x0 = e.clientX; y0 = e.clientY; l0 = r.left; t0 = r.top; ativo = true;
+      el.style.right = 'auto';
+      el.style.left = l0 + 'px';
+      el.style.top = t0 + 'px';
+      alca.setPointerCapture(e.pointerId);
+    });
+    alca.addEventListener('pointermove', e => {
+      if (!ativo) return;
+      const maxL = innerWidth - el.offsetWidth - 8, maxT = innerHeight - el.offsetHeight - 8;
+      el.style.left = Math.max(8, Math.min(maxL, l0 + e.clientX - x0)) + 'px';
+      el.style.top = Math.max(8, Math.min(maxT, t0 + e.clientY - y0)) + 'px';
+    });
+    const parar = () => { ativo = false; };
+    alca.addEventListener('pointerup', parar);
+    alca.addEventListener('pointercancel', parar);
+  }
+  function mostrarPostit(corpo, titulo) {
+    const n = document.createElement('div');
+    const abertos = document.querySelectorAll('.postit').length;
+    n.className = 'postit';
+    n.setAttribute('role', 'status');
+    n.style.setProperty('--rot', (abertos % 2 ? 1 : -1) + 'deg');
+    n.style.top = (112 + abertos * 26) + 'px';
+    n.innerHTML = `<div class="postit-topo"><span>${esc(titulo)}</span><span class="num">${pad(new Date().getHours())}:${pad(new Date().getMinutes())}</span></div>
+      <div class="postit-corpo">${esc(corpo)}</div>
+      <div class="postit-acoes">
+        <button class="btn primario sm" type="button" data-acao="ok">Ok</button>
+        <button class="btn sm" type="button" data-acao="adiar">Adiar 10 min</button>
+      </div>`;
+    document.body.appendChild(n);
+    n.addEventListener('click', e => {
+      const b = e.target.closest('[data-acao]');
+      if (!b) return;
+      n.remove();
+      if (b.dataset.acao === 'adiar') setTimeout(() => mostrarPostit(corpo, titulo), 10 * 60 * 1000);
+    });
+    arrastar(n, n.querySelector('.postit-topo'));
+  }
+  // Lembrete: post-it na tela, som, título da aba piscando e notificação do sistema (se permitida).
   function remind(corpoFixo) {
     const lista = todos();
     const proximo = lista.find(v => !v.done) || lista[lista.length - 1];
     const corpo = corpoFixo || (proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.');
-    const banner = document.createElement('div');
-    banner.className = 'banner';
-    banner.innerHTML = `<span><strong style="font-weight:600">Hora de estudar.</strong> ${esc(corpo)}</span>`;
-    const fechar = document.createElement('button');
-    fechar.className = 'btn ghost sm'; fechar.textContent = 'Ok';
-    fechar.addEventListener('click', () => banner.remove());
-    banner.appendChild(fechar);
-    $('#tab-trilha').prepend(banner);
+    mostrarPostit(corpo, 'Hora de estudar');
     tocarAlarme();
     chamarAtencao();
     if (notifOK && Notification.permission === 'granted') {
@@ -1522,7 +1563,6 @@ ${lista}`;
   $('#focoDica').textContent = PRESETS[T.modo].dica;
   renderTudo();
   renderLicao();
-  renderLog();
 })();
 </script>
 </body>

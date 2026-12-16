@@ -37,6 +37,7 @@ curl http://127.0.0.1:8787/api/saude
 | GET | `/api/playlist?url=...` | devolve `titulo`, `canal` e `videos[{id, titulo, url}]` |
 | GET | `/api/transcricao?id=VIDEO_ID` | devolve `texto` com a transcrição corrida |
 | POST | `/api/exercicios` | corpo JSON `{"base":[{titulo,resumo,palavrasChave,transcricao}], "quantidade":15}`; devolve `exercicios` e `gabarito` |
+| POST | `/api/registro` | corpo JSON `{"linhas": [...]}`; acrescenta as linhas ao arquivo de registro local (`backend/registro/atividades.txt`) |
 
 ## Limites e cuidados
 
@@ -44,3 +45,8 @@ curl http://127.0.0.1:8787/api/saude
 - Nem todo vídeo tem legenda. Nesses casos a rota de transcrição responde com erro claro.
 - As transcrições e os resumos são enviados à API da Anthropic para gerar os exercícios. Não envie conteúdo que você não queira compartilhar.
 - Os termos de uso do YouTube restringem o uso e a redistribuição do conteúdo. Use para estudo pessoal.
+
+## Registro de atividades
+
+Cada clique, mudança de campo e erro da página é enviado para `backend/registro/atividades.txt`, uma linha por ação, com data e hora. O registro não aparece na página, e a pasta `registro/` fica fora do Git. Para trocar o arquivo, use `REGISTRO=/caminho/arquivo.txt`. Se o servidor estiver desligado, as ações ficam guardadas no navegador e são enviadas na próxima vez.
+

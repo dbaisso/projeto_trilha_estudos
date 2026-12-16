@@ -22,14 +22,14 @@ test('no horário marcado mostra o aviso, pisca o título e fecha com Ok', async
   await page.click('#btnSalvarAgenda');
 
   await page.clock.runFor(20_000); // o verificador roda a cada 20 s
-  await c.irAba(page, 'trilha');
-  await expect(page.locator('.banner')).toContainText('Hora de estudar.');
+  await expect(page.locator('.postit-topo')).toContainText('Hora de estudar');
+  await expect(page.locator('.postit-corpo')).toContainText('Hora da sua sessão de estudo.');
 
   await page.clock.runFor(1_000);
   await expect.poll(() => page.title()).toBe('Hora de estudar');
 
-  await page.click('.banner button');
-  await expect(page.locator('.banner')).toHaveCount(0);
+  await page.click('.postit [data-acao="ok"]');
+  await expect(page.locator('.postit')).toHaveCount(0);
 });
 
 test('o aviso não se repete dentro do mesmo minuto', async ({ page }) => {
@@ -42,8 +42,7 @@ test('o aviso não se repete dentro do mesmo minuto', async ({ page }) => {
 
   await page.clock.runFor(20_000);
   await page.clock.runFor(20_000);
-  await c.irAba(page, 'trilha');
-  await expect(page.locator('.banner')).toHaveCount(1);
+  await expect(page.locator('.postit')).toHaveCount(1);
 });
 
 test('fora do horário não aparece aviso', async ({ page }) => {
@@ -53,8 +52,7 @@ test('fora do horário não aparece aviso', async ({ page }) => {
   await page.fill('#hora', '18:30');
   await page.click('#btnSalvarAgenda');
   await page.clock.runFor(60_000);
-  await c.irAba(page, 'trilha');
-  await expect(page.locator('.banner')).toHaveCount(0);
+  await expect(page.locator('.postit')).toHaveCount(0);
 });
 
 test('o cronômetro de foco registra o ciclo quando termina sozinho', async ({ page }) => {
@@ -80,6 +78,55 @@ test('compromisso com aviso dispara o lembrete no horário dele', async ({ page 
   await page.check('#compAviso');
   await page.click('#btnSalvarComp');
   await page.clock.runFor(20_000);
-  await c.irAba(page, 'trilha');
-  await expect(page.locator('.banner')).toContainText('Reunião de grupo');
+  await expect(page.locator('.postit-corpo')).toContainText('Reunião de grupo');
 });
+
+test('o post-it continua na tela quando a pessoa muda de aba', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '10:00');
+  for (const cb of await page.locator('#dias input').all()) await cb.check();
+  await page.click('#btnSalvarAgenda');
+  await page.clock.runFor(20_000);
+  await c.irAba(page, 'foco');
+  await expect(page.locator('.postit')).toBeVisible();
+  await c.irAba(page, 'tutor');
+  await expect(page.locator('.postit')).toBeVisible();
+});
+
+test('o post-it pode ser arrastado pelo cabeçalho', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '10:00');
+  for (const cb of await page.locator('#dias input').all()) await cb.check();
+  await page.click('#btnSalvarAgenda');
+  await page.clock.runFor(20_000);
+  const topo = page.locator('.postit-topo');
+  const antes = await page.locator('.postit').boundingBox();
+  const caixa = await topo.boundingBox();
+  const x = caixa.x + 30, y = caixa.y + 10;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 120, y + 60, { steps: 6 });
+  await page.mouse.up();
+  const depois = await page.locator('.postit').boundingBox();
+  expect(depois.x < antes.x - 60).toBe(true);
+  expect(depois.y > antes.y + 30).toBe(true);
+});
+
+test('Adiar 10 min faz o post-it voltar depois', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '10:00');
+  for (const cb of await page.locator('#dias input').all()) await cb.check();
+  await page.click('#btnSalvarAgenda');
+  await page.clock.runFor(20_000);
+  await page.click('.postit [data-acao="adiar"]');
+  await expect(page.locator('.postit')).toHaveCount(0);
+  await page.clock.runFor(10 * 60 * 1000 + 1_000);
+  await expect(page.locator('.postit')).toHaveCount(1);
+});
+

@@ -7,6 +7,9 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.concurrent.Executors;
 
@@ -17,6 +20,7 @@ import java.util.concurrent.Executors;
  * GET  /api/playlist?url=...      -> titulo, canal, videos[{id,titulo,url}]
  * GET  /api/transcricao?id=...    -> id, texto
  * POST /api/exercicios            -> exercicios, gabarito (corpo JSON: base[], quantidade)
+ * POST /api/registro              -> acrescenta linhas ao arquivo de registro local (corpo JSON: linhas[])
  */
 public final class Main {
 
@@ -30,6 +34,7 @@ public final class Main {
     servidor.createContext("/api/playlist", ex -> rota(ex, Main::playlist));
     servidor.createContext("/api/transcricao", ex -> rota(ex, Main::transcricao));
     servidor.createContext("/api/exercicios", ex -> rota(ex, Main::exercicios));
+    servidor.createContext("/api/registro", ex -> rota(ex, Main::registro));
     servidor.setExecutor(Executors.newFixedThreadPool(4));
     servidor.start();
     System.out.println("Servidor do painel de estudo em http://127.0.0.1:" + porta);
@@ -117,5 +122,30 @@ public final class Main {
     }
     String resposta = IA.perguntar(Exercicios.montarPrompt(itens, qtd), 4000);
     return Json.toJson(Exercicios.separar(resposta));
+  }
+
+  /** Arquivo de registro fica só no computador de quem roda o servidor (não aparece na página). */
+  static Path arquivoRegistro() {
+    return Path.of(System.getenv().getOrDefault("REGISTRO", "registro/atividades.txt"));
+  }
+
+  static String registro(HttpExchange ex) throws Exception {
+    if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) throw new IllegalArgumentException("Use POST.");
+    String corpo = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    Map<?, ?> pedido = (Map<?, ?>) Json.parse(corpo);
+    if (!(pedido.get("linhas") instanceof List<?> linhas)) throw new IllegalArgumentException("Envie 'linhas'.");
+    StringBuilder b = new StringBuilder();
+    int gravadas = 0;
+    for (Object l : linhas) {
+      if (l instanceof String s) {
+        b.append(s.replaceAll("[\\r\\n]+", " ")).append('\n');
+        gravadas++;
+      }
+    }
+    Path arq = arquivoRegistro();
+    if (arq.getParent() != null) Files.createDirectories(arq.getParent());
+    Files.writeString(arq, b.toString(), StandardCharsets.UTF_8,
+        StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    return Json.toJson(Map.of("gravadas", gravadas, "arquivo", arq.toAbsolutePath().toString()));
   }
 }
