@@ -234,12 +234,31 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
 #popupDia .selo path{stroke:var(--progress)}
 #popupDia h2{margin:0; font-family:var(--serif)}
 #popupDia ul{list-style:none; margin:0; padding:0; font-size:14px; color:var(--muted); display:grid; gap:4px; max-height:160px; overflow:auto; width:100%}
+/* Idioma e tema */
+.ajustes{display:flex; justify-content:flex-end; align-items:center; gap:14px; margin-bottom:14px}
+.idiomas{display:flex; gap:8px}
+.idiomas button{width:30px; height:21px; padding:0; border:1px solid var(--rule); border-radius:3px; overflow:hidden; background:none; cursor:pointer; opacity:.55}
+.idiomas button[aria-pressed="true"]{opacity:1; outline:2px solid var(--action); outline-offset:1px}
+.idiomas button:hover{opacity:1}
+.idiomas svg{display:block; width:100%; height:100%}
+.tema{width:34px; height:34px; border:1px solid var(--rule); border-radius:50%; background:none; color:var(--ink); cursor:pointer; display:grid; place-items:center; padding:0}
+.tema svg{width:18px; height:18px; transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.tema.girado svg{transform:rotate(180deg)}
+@media (prefers-reduced-motion: reduce){.tema svg{transition:none}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion: reduce){*{transition:none!important} dialog#popupDia[open]{animation:none}}
 </style>
 </head>
 <body>
 <main>
+  <div class="ajustes">
+    <div class="idiomas" role="group" aria-label="Idioma">
+      <button type="button" data-lang="pt" aria-label="Português" aria-pressed="true"><svg viewBox="0 0 40 28" aria-hidden="true"><rect width="40" height="28" fill="#009c3b"/><polygon points="20,3 37,14 20,25 3,14" fill="#ffdf00"/><circle cx="20" cy="14" r="6" fill="#002776"/></svg></button>
+      <button type="button" data-lang="en" aria-label="English" aria-pressed="false"><svg viewBox="0 0 40 28" aria-hidden="true"><rect width="40" height="28" fill="#fff"/><path d="M0 0h40v2H0zM0 4h40v2H0zM0 8h40v2H0zM0 12h40v2H0zM0 16h40v2H0zM0 20h40v2H0zM0 24h40v2H0z" fill="#b22234"/><rect width="18" height="15" fill="#3c3b6e"/></svg></button>
+      <button type="button" data-lang="es" aria-label="Español" aria-pressed="false"><svg viewBox="0 0 40 28" aria-hidden="true"><rect width="40" height="28" fill="#aa151b"/><rect y="7" width="40" height="14" fill="#f1bf00"/></svg></button>
+    </div>
+    <button class="tema" id="btnTema" type="button" aria-label="Usar tema escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
   <header class="top">
     <div style="min-width:0">
       <h1>Trilha de estudo</h1>
@@ -601,6 +620,516 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   delete S.schedule;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
+  // ---------- Idioma e tema ----------
+  // Os textos em português são a própria chave; I18N guarda as traduções.
+  const I18N = {
+ "en": {
+  "Trilha de estudo": "Study trail",
+  "Crie uma trilha para começar.": "Create a trail to get started.",
+  "Progresso geral": "Overall progress",
+  "Trilhas": "Trails",
+  "Foco": "Focus",
+  "Agenda": "Schedule",
+  "Anotações": "Notes",
+  "Tutor": "Tutor",
+  "Bibliografia": "Bibliography",
+  "Idioma": "Language",
+  "Usar tema escuro": "Use dark theme",
+  "Usar tema claro": "Use light theme",
+  "Nova trilha": "New trail",
+  "Ex.: Cálculo I, Inglês, Python": "E.g.: Calculus I, English, Python",
+  "Criar trilha": "Create trail",
+  "Hoje": "Today",
+  "Quando terminar os estudos do dia, conclua por aqui.": "When you finish today's study, close it here.",
+  "Concluir estudos de hoje": "Finish today's studies",
+  "Exportar e importar": "Export and import",
+  "Salva em um arquivo .csv as trilhas, os vídeos, a bibliografia, os compromissos e o lembrete. Para trazer tudo de volta, importe esse mesmo arquivo.": "Saves the trails, videos, bibliography, appointments and reminder to a .csv file. To bring everything back, import that same file.",
+  "Exportar CSV": "Export CSV",
+  "Importar CSV": "Import CSV",
+  "Somar ao que já existe": "Add to what exists",
+  "Substituir tudo": "Replace everything",
+  "← Todas as trilhas": "← All trails",
+  "Excluir trilha": "Delete trail",
+  "Editar nome": "Edit name",
+  "Último vídeo aberto": "Last video opened",
+  "Nenhum ainda": "None yet",
+  "Continuar de onde parei": "Continue where I stopped",
+  "Montar ou substituir esta trilha": "Build or replace this trail",
+  "Importar playlist (servidor local)": "Import playlist (local server)",
+  "Importar": "Import",
+  "Uma linha por vídeo, no formato ": "One line per video, in the format ",
+  "Título | link": "Title | link",
+  ". Linhas só com texto e começando com ": ". Lines with only text starting with ",
+  " viram tópicos, por exemplo ": " become topics, for example ",
+  "Adicionar à trilha": "Add to trail",
+  "Limpar trilha": "Clear trail",
+  "Iniciar": "Start",
+  "Pular fase": "Skip phase",
+  "Reiniciar": "Restart",
+  "Técnica": "Technique",
+  "Escolha": "Choose",
+  "Blocos longos (50/10)": "Long blocks (50/10)",
+  "Ciclo de 90 min (90/20)": "90-min cycle (90/20)",
+  "Blocos curtos (15/3)": "Short blocks (15/3)",
+  "Personalizado": "Custom",
+  "Foco (min)": "Focus (min)",
+  "Pausa (min)": "Break (min)",
+  "Outras técnicas": "Other techniques",
+  "Blocos de tempo:": "Time blocks:",
+  "reserve horários fixos na agenda para cada matéria.": "set fixed times in your schedule for each subject.",
+  "Recuperação ativa:": "Active recall:",
+  "feche o vídeo e explique o conteúdo com as suas palavras antes de rever suas anotações.": "close the video and explain the content in your own words before reviewing your notes.",
+  "Repetição espaçada:": "Spaced repetition:",
+  "revise o que aprendeu em 1, 3 e 7 dias.": "review what you learned after 1, 3 and 7 days.",
+  "Regra dos 2 minutos:": "2-minute rule:",
+  "se uma tarefa leva menos de 2 minutos, faça agora.": "if a task takes less than 2 minutes, do it now.",
+  "Novo compromisso": "New appointment",
+  "Anterior": "Previous",
+  "Próximo": "Next",
+  "Dia": "Day",
+  "Semana": "Week",
+  "Modo de exibição": "Display mode",
+  "Clique num horário vazio para criar um compromisso, ou num compromisso para editar.": "Click an empty time to create an appointment, or an appointment to edit it.",
+  "Título": "Title",
+  "ex.: Revisar integrais": "e.g.: Review integrals",
+  "Início": "Start",
+  "Fim": "End",
+  "Descrição": "Description",
+  "Cor": "Color",
+  "Azul": "Blue",
+  "Terracota": "Terracotta",
+  "Verde": "Green",
+  "Cinza": "Gray",
+  "Avisar no horário": "Remind at time",
+  "Salvar compromisso": "Save appointment",
+  "Testar som do alarme": "Test alarm sound",
+  "Excluir": "Delete",
+  "Fechar": "Close",
+  "Lembrete": "Reminder",
+  "Texto do post-it": "Sticky note text",
+  "ex.: Hora de revisar integrais": "e.g.: Time to review integrals",
+  "Mostrar post-it agora": "Show sticky note now",
+  "O lembrete aparece como post-it na tela quando você clica em \"Mostrar post-it agora\". Compromissos marcados com \"Avisar no horário\" também mostram um post-it no horário.": "The reminder appears as a sticky note when you click \"Show sticky note now\". Appointments marked \"Remind at time\" also show a sticky note at their time.",
+  "Dia concluído!": "Day complete!",
+  "Anotações e palavras-chave por vídeo": "Notes and keywords per video",
+  "Vídeo": "Video",
+  "Tutor para lição de casa": "Homework tutor",
+  "Pergunte sobre qualquer assunto. O tutor explica passo a passo e pede que você tente antes de dar a resposta final.": "Ask about any subject. The tutor explains step by step and asks you to try before giving the final answer.",
+  "Lição de casa dos vídeos": "Homework from videos",
+  "Usa as anotações e as palavras-chave que você escreveu na aba Anotações. Quanto mais completos, melhores os exercícios.": "Uses the notes and keywords you wrote in the Notes tab. The more complete they are, the better the exercises.",
+  "Base": "Based on",
+  "Vídeos com anotações ou palavras-chave": "Videos with notes or keywords",
+  "Vídeos concluídos": "Completed videos",
+  "Exercícios": "Exercises",
+  "Gerar lição": "Generate homework",
+  "Limpar conversa": "Clear chat",
+  "Enviar": "Send",
+  "Ex.: como resolver 2x + 3 = 11?": "E.g.: how do I solve 2x + 3 = 11?",
+  "Salvar uma referência": "Save a reference",
+  "Endereço": "Address",
+  "Categoria": "Category",
+  "ex.: Matemática, Referências": "e.g.: Math, References",
+  "Sobre o link": "About the link",
+  "Do que se trata e por que você salvou": "What it's about and why you saved it",
+  "Salvar link": "Save link",
+  "Cancelar edição": "Cancel edit",
+  "Suas referências": "Your references",
+  "Filtrar por categoria": "Filter by category",
+  "Todas": "All",
+  "Player do vídeo": "Video player",
+  "Não abriu? Abrir no YouTube": "Didn't open? Open on YouTube",
+  "# Introdução\nAula 1: o que é função | https://www.youtube.com/watch?v=...\nAula 2: domínio | https://youtu.be/...": "# Introduction\nLesson 1: what a function is | https://www.youtube.com/watch?v=...\nLesson 2: domain | https://youtu.be/...",
+  "Você ainda não tem trilhas. Crie uma acima e depois cole os vídeos dela.": "You don't have any trails yet. Create one above and then paste its videos.",
+  "Esta trilha está vazia. Abra \"Montar ou substituir esta trilha\" abaixo e cole os vídeos.": "This trail is empty. Open \"Build or replace this trail\" below and paste the videos.",
+  "{d} de {n} vídeos · {k} tópico(s)": "{d} of {n} videos · {k} topic(s)",
+  "Abrir trilha": "Open trail",
+  "Marcar como concluído: {t}": "Mark as completed: {t}",
+  "Progresso de {t}": "Progress of {t}",
+  "{t} · {d} de {n} vídeos concluídos": "{t} · {d} of {n} videos completed",
+  "{k} trilha(s) · {p}% geral · {d} de {n} vídeos concluídos": "{k} trail(s) · {p}% overall · {d} of {n} videos completed",
+  "Dê um nome para a trilha.": "Give the trail a name.",
+  "Já existe uma trilha com esse nome.": "A trail with this name already exists.",
+  "Nenhum link válido encontrado. Use http ou https.": "No valid link found. Use http or https.",
+  "{n} vídeo(s) adicionados.": "{n} video(s) added.",
+  "Trilha substituída com {n} vídeo(s).": "Trail replaced with {n} video(s).",
+  "Clique de novo para excluir": "Click again to delete",
+  "Clique de novo para apagar os vídeos": "Click again to delete the videos",
+  "Clique de novo para substituir": "Click again to replace",
+  "Cole o link da playlist.": "Paste the playlist link.",
+  "Buscando a playlist no servidor...": "Fetching the playlist from the server...",
+  "{n} vídeo(s) de \"{t}\" carregados. Confira e clique em Adicionar.": "{n} video(s) from \"{t}\" loaded. Check them and click Add.",
+  "Não consegui importar: {e}. Rode o servidor: abra a pasta backend e execute iniciar.sh (Linux/macOS) ou iniciar.bat (Windows).": "Could not import: {e}. Start the server: open the backend folder and run iniciar.sh (Linux/macOS) or iniciar.bat (Windows).",
+  "erro ao buscar a playlist": "error fetching the playlist",
+  "Marque pelo menos um vídeo como concluído hoje para fechar o dia.": "Mark at least one video as completed today to close the day.",
+  "Você concluiu {n} vídeo(s) hoje": "You completed {n} video(s) today",
+  " e fez {m} min de foco": " and did {m} min of focus",
+  ". Continue assim!": ". Keep it up!",
+  "Nenhum link nesta categoria.": "No link in this category.",
+  "Nenhum link salvo ainda. Cole um endereço acima para começar.": "No link saved yet. Paste an address above to get started.",
+  "Sem categoria": "No category",
+  "Use um endereço que comece com http:// ou https://.": "Use an address that starts with http:// or https://.",
+  "Link atualizado.": "Link updated.",
+  "Link salvo.": "Link saved.",
+  "Salvar alterações": "Save changes",
+  "Editando um link salvo.": "Editing a saved link.",
+  "Editar": "Edit",
+  "Dom": "Sun",
+  "Seg": "Mon",
+  "Ter": "Tue",
+  "Qua": "Wed",
+  "Qui": "Thu",
+  "Sex": "Fri",
+  "Sáb": "Sat",
+  "Dê um título ao compromisso.": "Give the appointment a title.",
+  "Escolha o dia, o início e o fim.": "Choose the day, start and end.",
+  "O fim precisa ser depois do início.": "The end must be after the start.",
+  "Editar compromisso": "Edit appointment",
+  "Compromisso salvo.": "Appointment saved.",
+  "Compromisso excluído.": "Appointment deleted.",
+  "Nome atualizado.": "Name updated.",
+  "Salvamento cancelado.": "Save cancelled.",
+  "Arquivo {n} salvo.": "File {n} saved.",
+  "Arquivo {n} baixado.": "File {n} downloaded.",
+  "Este arquivo não parece ser uma exportação da trilha (falta a coluna \"tipo\").": "This file does not look like a trail export (the \"tipo\" column is missing).",
+  "Não foi possível ler o arquivo.": "Could not read the file.",
+  "Arquivo lido: {t} trilha(s), {v} vídeo(s), {l} link(s), {c} compromisso(s)": "File read: {t} trail(s), {v} video(s), {l} link(s), {c} appointment(s)",
+  " e 1 lembrete": " and 1 reminder",
+  ". Escolha como importar.": ". Choose how to import.",
+  "Importado: {t} trilha(s), {v} vídeo(s), {l} link(s), {c} compromisso(s). Itens repetidos foram ignorados.": "Imported: {t} trail(s), {v} video(s), {l} link(s), {c} appointment(s). Repeated items were skipped.",
+  "Dados substituídos pelo arquivo.": "Data replaced by the file.",
+  "Pausa": "Break",
+  "{n} ciclo(s) concluído(s) nesta sessão": "{n} cycle(s) completed this session",
+  "Pausar": "Pause",
+  "Hoje: {m} min de foco em {c} ciclo(s).": "Today: {m} min of focus in {c} cycle(s).",
+  "Hoje: nenhum ciclo de foco concluído ainda.": "Today: no focus cycle completed yet.",
+  "Pomodoro: 25 min de foco e 5 de pausa. Depois de 4 ciclos, faça uma pausa longa de 15 a 20 min.": "Pomodoro: 25 min of focus and 5 of break. After 4 cycles, take a long break of 15 to 20 min.",
+  "Blocos longos para cálculo, revisão de provas ou problemas que pedem concentração profunda.": "Long blocks for calculus, exam review or problems that need deep concentration.",
+  "Respeita os ciclos naturais de atenção. Bom para uma única matéria por vez.": "Follows natural attention cycles. Good for one subject at a time.",
+  "Para começar quando a energia está baixa. Facilita sentar e começar.": "To start when energy is low. Makes it easier to sit down and begin.",
+  "Defina os seus próprios tempos de foco e pausa.": "Set your own focus and break times.",
+  "Foco concluído. Pausa começando.": "Focus complete. Break starting.",
+  "Pausa terminou. Próximo ciclo de foco.": "Break is over. Next focus cycle.",
+  "Cronômetro de estudo": "Study timer",
+  "Hora de estudar": "Time to study",
+  "Hora da sua sessão de estudo.": "Time for your study session.",
+  "Próximo: {t}": "Next: {t}",
+  "Confirmar exclusão": "Confirm deletion",
+  "Minimizar": "Minimize",
+  "Expandir": "Expand",
+  "Nenhum vídeo": "No video",
+  "Suas anotações": "Your notes",
+  "O que você entendeu, dúvidas, trechos importantes": "What you understood, questions, important parts",
+  "Palavras-chave (separadas por vírgula)": "Keywords (comma-separated)",
+  "Salvar": "Save",
+  "Gerar exercícios deste vídeo": "Generate exercises for this video",
+  "Perguntar ao tutor sobre este vídeo": "Ask the tutor about this video",
+  "Buscar transcrição": "Get transcript",
+  "A IA não assiste ao vídeo. Ela usa o título, as suas anotações e as palavras-chave. Escreva mais anotações para um resultado melhor.": "The AI does not watch the video. It uses the title, your notes and keywords. Write more notes for a better result.",
+  "Não encontrei o ID do vídeo no link.": "I could not find the video ID in the link.",
+  "Buscando transcrição no servidor...": "Fetching transcript from the server...",
+  "Transcrição adicionada às anotações.": "Transcript added to the notes.",
+  "Não consegui buscar a transcrição: {e}": "Could not fetch the transcript: {e}",
+  "Transcrição:": "Transcript:",
+  "Salvo.": "Saved.",
+  "Explique o conteúdo do vídeo \"{t}\" (tópico: {p}). Minhas anotações: {n}. Palavras-chave: {k}. Me ajude a entender os pontos principais.": "Explain the content of the video \"{t}\" (topic: {p}). My notes: {n}. Keywords: {k}. Help me understand the main points.",
+  "(nenhuma)": "(none)",
+  "A IA não está disponível nesta visualização. Tente abrir o artefato no claude.ai.": "AI is not available in this view. Try opening the artifact on claude.ai.",
+  "Você não permitiu o uso da IA nesta página.": "You did not allow AI use on this page.",
+  "Muitas perguntas seguidas. Tente de novo em alguns instantes.": "Too many questions in a row. Try again in a moment.",
+  "Não consegui gerar a resposta agora.": "I could not generate the answer right now.",
+  "Pensando...": "Thinking...",
+  "Gerando lição de casa...": "Generating homework...",
+  "Lição pronta. Tente antes de abrir o gabarito.": "Homework ready. Try before opening the answer key.",
+  "Ver gabarito": "See answer key",
+  "Abra um vídeo da trilha primeiro.": "Open a video from the trail first.",
+  "Escreva anotações ou palavras-chave de pelo menos um vídeo na aba Anotações.": "Write notes or keywords for at least one video in the Notes tab.",
+  "Marque pelo menos um vídeo como concluído.": "Mark at least one video as completed.",
+  "{q} exercícios · {n} vídeo(s) · {d}": "{q} exercises · {n} video(s) · {d}",
+  "Escreva sua dúvida de qualquer matéria para começar.": "Write your question about any subject to get started."
+ },
+ "es": {
+  "Trilha de estudo": "Ruta de estudio",
+  "Crie uma trilha para começar.": "Crea una ruta para empezar.",
+  "Progresso geral": "Progreso general",
+  "Trilhas": "Rutas",
+  "Foco": "Enfoque",
+  "Agenda": "Agenda",
+  "Anotações": "Notas",
+  "Tutor": "Tutor",
+  "Bibliografia": "Bibliografía",
+  "Idioma": "Idioma",
+  "Usar tema escuro": "Usar tema oscuro",
+  "Usar tema claro": "Usar tema claro",
+  "Nova trilha": "Nueva ruta",
+  "Ex.: Cálculo I, Inglês, Python": "Ej.: Cálculo I, Inglés, Python",
+  "Criar trilha": "Crear ruta",
+  "Hoje": "Hoy",
+  "Quando terminar os estudos do dia, conclua por aqui.": "Cuando termines de estudiar por hoy, ciérralo aquí.",
+  "Concluir estudos de hoje": "Terminar los estudios de hoy",
+  "Exportar e importar": "Exportar e importar",
+  "Salva em um arquivo .csv as trilhas, os vídeos, a bibliografia, os compromissos e o lembrete. Para trazer tudo de volta, importe esse mesmo arquivo.": "Guarda en un archivo .csv las rutas, los videos, la bibliografía, los compromisos y el recordatorio. Para recuperarlo todo, importa ese mismo archivo.",
+  "Exportar CSV": "Exportar CSV",
+  "Importar CSV": "Importar CSV",
+  "Somar ao que já existe": "Sumar a lo que ya existe",
+  "Substituir tudo": "Reemplazar todo",
+  "← Todas as trilhas": "← Todas las rutas",
+  "Excluir trilha": "Eliminar ruta",
+  "Editar nome": "Editar nombre",
+  "Último vídeo aberto": "Último video abierto",
+  "Nenhum ainda": "Ninguno todavía",
+  "Continuar de onde parei": "Seguir donde lo dejé",
+  "Montar ou substituir esta trilha": "Crear o reemplazar esta ruta",
+  "Importar playlist (servidor local)": "Importar lista (servidor local)",
+  "Importar": "Importar",
+  "Uma linha por vídeo, no formato ": "Una línea por video, con el formato ",
+  "Título | link": "Título | enlace",
+  ". Linhas só com texto e começando com ": ". Líneas solo con texto que empiezan con ",
+  " viram tópicos, por exemplo ": " se convierten en temas, por ejemplo ",
+  "Adicionar à trilha": "Añadir a la ruta",
+  "Limpar trilha": "Vaciar ruta",
+  "Iniciar": "Iniciar",
+  "Pular fase": "Saltar fase",
+  "Reiniciar": "Reiniciar",
+  "Técnica": "Técnica",
+  "Escolha": "Elegir",
+  "Blocos longos (50/10)": "Bloques largos (50/10)",
+  "Ciclo de 90 min (90/20)": "Ciclo de 90 min (90/20)",
+  "Blocos curtos (15/3)": "Bloques cortos (15/3)",
+  "Personalizado": "Personalizado",
+  "Foco (min)": "Enfoque (min)",
+  "Pausa (min)": "Pausa (min)",
+  "Outras técnicas": "Otras técnicas",
+  "Blocos de tempo:": "Bloques de tiempo:",
+  "reserve horários fixos na agenda para cada matéria.": "reserva horarios fijos en la agenda para cada materia.",
+  "Recuperação ativa:": "Recuperación activa:",
+  "feche o vídeo e explique o conteúdo com as suas palavras antes de rever suas anotações.": "cierra el video y explica el contenido con tus palabras antes de repasar tus notas.",
+  "Repetição espaçada:": "Repetición espaciada:",
+  "revise o que aprendeu em 1, 3 e 7 dias.": "repasa lo aprendido a los 1, 3 y 7 días.",
+  "Regra dos 2 minutos:": "Regla de los 2 minutos:",
+  "se uma tarefa leva menos de 2 minutos, faça agora.": "si una tarea toma menos de 2 minutos, hazla ahora.",
+  "Novo compromisso": "Nuevo compromiso",
+  "Anterior": "Anterior",
+  "Próximo": "Siguiente",
+  "Dia": "Día",
+  "Semana": "Semana",
+  "Modo de exibição": "Modo de vista",
+  "Clique num horário vazio para criar um compromisso, ou num compromisso para editar.": "Haz clic en una hora vacía para crear un compromiso, o en uno existente para editarlo.",
+  "Título": "Título",
+  "ex.: Revisar integrais": "ej.: Repasar integrales",
+  "Início": "Inicio",
+  "Fim": "Fin",
+  "Descrição": "Descripción",
+  "Cor": "Color",
+  "Azul": "Azul",
+  "Terracota": "Terracota",
+  "Verde": "Verde",
+  "Cinza": "Gris",
+  "Avisar no horário": "Avisar a la hora",
+  "Salvar compromisso": "Guardar compromiso",
+  "Testar som do alarme": "Probar sonido de la alarma",
+  "Excluir": "Eliminar",
+  "Fechar": "Cerrar",
+  "Lembrete": "Recordatorio",
+  "Texto do post-it": "Texto de la nota adhesiva",
+  "ex.: Hora de revisar integrais": "ej.: Hora de repasar integrales",
+  "Mostrar post-it agora": "Mostrar nota ahora",
+  "O lembrete aparece como post-it na tela quando você clica em \"Mostrar post-it agora\". Compromissos marcados com \"Avisar no horário\" também mostram um post-it no horário.": "El recordatorio aparece como nota adhesiva al hacer clic en \"Mostrar nota ahora\". Los compromisos marcados con \"Avisar a la hora\" también muestran una nota a su hora.",
+  "Dia concluído!": "¡Día completado!",
+  "Anotações e palavras-chave por vídeo": "Notas y palabras clave por video",
+  "Vídeo": "Video",
+  "Tutor para lição de casa": "Tutor para los deberes",
+  "Pergunte sobre qualquer assunto. O tutor explica passo a passo e pede que você tente antes de dar a resposta final.": "Pregunta sobre cualquier tema. El tutor explica paso a paso y te pide que lo intentes antes de dar la respuesta final.",
+  "Lição de casa dos vídeos": "Deberes de los videos",
+  "Usa as anotações e as palavras-chave que você escreveu na aba Anotações. Quanto mais completos, melhores os exercícios.": "Usa las notas y palabras clave que escribiste en la pestaña Notas. Cuanto más completas, mejores serán los ejercicios.",
+  "Base": "Base",
+  "Vídeos com anotações ou palavras-chave": "Videos con notas o palabras clave",
+  "Vídeos concluídos": "Videos completados",
+  "Exercícios": "Ejercicios",
+  "Gerar lição": "Generar deberes",
+  "Limpar conversa": "Borrar conversación",
+  "Enviar": "Enviar",
+  "Ex.: como resolver 2x + 3 = 11?": "Ej.: ¿cómo resuelvo 2x + 3 = 11?",
+  "Salvar uma referência": "Guardar una referencia",
+  "Endereço": "Dirección",
+  "Categoria": "Categoría",
+  "ex.: Matemática, Referências": "ej.: Matemáticas, Referencias",
+  "Sobre o link": "Sobre el enlace",
+  "Do que se trata e por que você salvou": "De qué trata y por qué lo guardaste",
+  "Salvar link": "Guardar enlace",
+  "Cancelar edição": "Cancelar edición",
+  "Suas referências": "Tus referencias",
+  "Filtrar por categoria": "Filtrar por categoría",
+  "Todas": "Todas",
+  "Player do vídeo": "Reproductor de video",
+  "Não abriu? Abrir no YouTube": "¿No se abrió? Abrir en YouTube",
+  "# Introdução\nAula 1: o que é função | https://www.youtube.com/watch?v=...\nAula 2: domínio | https://youtu.be/...": "# Introducción\nClase 1: qué es una función | https://www.youtube.com/watch?v=...\nClase 2: dominio | https://youtu.be/...",
+  "Você ainda não tem trilhas. Crie uma acima e depois cole os vídeos dela.": "Todavía no tienes rutas. Crea una arriba y luego pega sus videos.",
+  "Esta trilha está vazia. Abra \"Montar ou substituir esta trilha\" abaixo e cole os vídeos.": "Esta ruta está vacía. Abre \"Crear o reemplazar esta ruta\" abajo y pega los videos.",
+  "{d} de {n} vídeos · {k} tópico(s)": "{d} de {n} videos · {k} tema(s)",
+  "Abrir trilha": "Abrir ruta",
+  "Marcar como concluído: {t}": "Marcar como completado: {t}",
+  "Progresso de {t}": "Progreso de {t}",
+  "{t} · {d} de {n} vídeos concluídos": "{t} · {d} de {n} videos completados",
+  "{k} trilha(s) · {p}% geral · {d} de {n} vídeos concluídos": "{k} ruta(s) · {p}% general · {d} de {n} videos completados",
+  "Dê um nome para a trilha.": "Ponle un nombre a la ruta.",
+  "Já existe uma trilha com esse nome.": "Ya existe una ruta con ese nombre.",
+  "Nenhum link válido encontrado. Use http ou https.": "No se encontró ningún enlace válido. Usa http o https.",
+  "{n} vídeo(s) adicionados.": "{n} video(s) añadidos.",
+  "Trilha substituída com {n} vídeo(s).": "Ruta reemplazada con {n} video(s).",
+  "Clique de novo para excluir": "Haz clic de nuevo para eliminar",
+  "Clique de novo para apagar os vídeos": "Haz clic de nuevo para borrar los videos",
+  "Clique de novo para substituir": "Haz clic de nuevo para reemplazar",
+  "Cole o link da playlist.": "Pega el enlace de la lista.",
+  "Buscando a playlist no servidor...": "Buscando la lista en el servidor...",
+  "{n} vídeo(s) de \"{t}\" carregados. Confira e clique em Adicionar.": "{n} video(s) de \"{t}\" cargados. Revisa y haz clic en Añadir.",
+  "Não consegui importar: {e}. Rode o servidor: abra a pasta backend e execute iniciar.sh (Linux/macOS) ou iniciar.bat (Windows).": "No pude importar: {e}. Inicia el servidor: abre la carpeta backend y ejecuta iniciar.sh (Linux/macOS) o iniciar.bat (Windows).",
+  "erro ao buscar a playlist": "error al buscar la lista",
+  "Marque pelo menos um vídeo como concluído hoje para fechar o dia.": "Marca al menos un video como completado hoy para cerrar el día.",
+  "Você concluiu {n} vídeo(s) hoje": "Completaste {n} video(s) hoy",
+  " e fez {m} min de foco": " y tuviste {m} min de enfoque",
+  ". Continue assim!": ". ¡Sigue así!",
+  "Nenhum link nesta categoria.": "Ningún enlace en esta categoría.",
+  "Nenhum link salvo ainda. Cole um endereço acima para começar.": "Aún no hay enlaces guardados. Pega una dirección arriba para empezar.",
+  "Sem categoria": "Sin categoría",
+  "Use um endereço que comece com http:// ou https://.": "Usa una dirección que empiece con http:// o https://.",
+  "Link atualizado.": "Enlace actualizado.",
+  "Link salvo.": "Enlace guardado.",
+  "Salvar alterações": "Guardar cambios",
+  "Editando um link salvo.": "Editando un enlace guardado.",
+  "Editar": "Editar",
+  "Dom": "Dom",
+  "Seg": "Lun",
+  "Ter": "Mar",
+  "Qua": "Mié",
+  "Qui": "Jue",
+  "Sex": "Vie",
+  "Sáb": "Sáb",
+  "Dê um título ao compromisso.": "Ponle un título al compromiso.",
+  "Escolha o dia, o início e o fim.": "Elige el día, el inicio y el fin.",
+  "O fim precisa ser depois do início.": "El fin debe ser posterior al inicio.",
+  "Editar compromisso": "Editar compromiso",
+  "Compromisso salvo.": "Compromiso guardado.",
+  "Compromisso excluído.": "Compromiso eliminado.",
+  "Nome atualizado.": "Nombre actualizado.",
+  "Salvamento cancelado.": "Guardado cancelado.",
+  "Arquivo {n} salvo.": "Archivo {n} guardado.",
+  "Arquivo {n} baixado.": "Archivo {n} descargado.",
+  "Este arquivo não parece ser uma exportação da trilha (falta a coluna \"tipo\").": "Este archivo no parece una exportación de la ruta (falta la columna \"tipo\").",
+  "Não foi possível ler o arquivo.": "No se pudo leer el archivo.",
+  "Arquivo lido: {t} trilha(s), {v} vídeo(s), {l} link(s), {c} compromisso(s)": "Archivo leído: {t} ruta(s), {v} video(s), {l} enlace(s), {c} compromiso(s)",
+  " e 1 lembrete": " y 1 recordatorio",
+  ". Escolha como importar.": ". Elige cómo importar.",
+  "Importado: {t} trilha(s), {v} vídeo(s), {l} link(s), {c} compromisso(s). Itens repetidos foram ignorados.": "Importado: {t} ruta(s), {v} video(s), {l} enlace(s), {c} compromiso(s). Los elementos repetidos se omitieron.",
+  "Dados substituídos pelo arquivo.": "Datos reemplazados por el archivo.",
+  "Pausa": "Pausa",
+  "{n} ciclo(s) concluído(s) nesta sessão": "{n} ciclo(s) completado(s) en esta sesión",
+  "Pausar": "Pausar",
+  "Hoje: {m} min de foco em {c} ciclo(s).": "Hoy: {m} min de enfoque en {c} ciclo(s).",
+  "Hoje: nenhum ciclo de foco concluído ainda.": "Hoy: ningún ciclo de enfoque completado todavía.",
+  "Pomodoro: 25 min de foco e 5 de pausa. Depois de 4 ciclos, faça uma pausa longa de 15 a 20 min.": "Pomodoro: 25 min de enfoque y 5 de pausa. Después de 4 ciclos, haz una pausa larga de 15 a 20 min.",
+  "Blocos longos para cálculo, revisão de provas ou problemas que pedem concentração profunda.": "Bloques largos para cálculo, repaso de exámenes o problemas que piden concentración profunda.",
+  "Respeita os ciclos naturais de atenção. Bom para uma única matéria por vez.": "Respeta los ciclos naturales de atención. Bueno para una sola materia a la vez.",
+  "Para começar quando a energia está baixa. Facilita sentar e começar.": "Para empezar cuando la energía está baja. Facilita sentarse y comenzar.",
+  "Defina os seus próprios tempos de foco e pausa.": "Define tus propios tiempos de enfoque y pausa.",
+  "Foco concluído. Pausa começando.": "Enfoque completado. Empieza la pausa.",
+  "Pausa terminou. Próximo ciclo de foco.": "La pausa terminó. Siguiente ciclo de enfoque.",
+  "Cronômetro de estudo": "Cronómetro de estudio",
+  "Hora de estudar": "Hora de estudiar",
+  "Hora da sua sessão de estudo.": "Hora de tu sesión de estudio.",
+  "Próximo: {t}": "Siguiente: {t}",
+  "Confirmar exclusão": "Confirmar eliminación",
+  "Minimizar": "Minimizar",
+  "Expandir": "Expandir",
+  "Nenhum vídeo": "Ningún video",
+  "Suas anotações": "Tus notas",
+  "O que você entendeu, dúvidas, trechos importantes": "Lo que entendiste, dudas, partes importantes",
+  "Palavras-chave (separadas por vírgula)": "Palabras clave (separadas por coma)",
+  "Salvar": "Guardar",
+  "Gerar exercícios deste vídeo": "Generar ejercicios de este video",
+  "Perguntar ao tutor sobre este vídeo": "Preguntar al tutor sobre este video",
+  "Buscar transcrição": "Obtener transcripción",
+  "A IA não assiste ao vídeo. Ela usa o título, as suas anotações e as palavras-chave. Escreva mais anotações para um resultado melhor.": "La IA no ve el video. Usa el título, tus notas y las palabras clave. Escribe más notas para un mejor resultado.",
+  "Não encontrei o ID do vídeo no link.": "No encontré el ID del video en el enlace.",
+  "Buscando transcrição no servidor...": "Buscando la transcripción en el servidor...",
+  "Transcrição adicionada às anotações.": "Transcripción añadida a las notas.",
+  "Não consegui buscar a transcrição: {e}": "No pude obtener la transcripción: {e}",
+  "Transcrição:": "Transcripción:",
+  "Salvo.": "Guardado.",
+  "Explique o conteúdo do vídeo \"{t}\" (tópico: {p}). Minhas anotações: {n}. Palavras-chave: {k}. Me ajude a entender os pontos principais.": "Explica el contenido del video \"{t}\" (tema: {p}). Mis notas: {n}. Palabras clave: {k}. Ayúdame a entender los puntos principales.",
+  "(nenhuma)": "(ninguna)",
+  "A IA não está disponível nesta visualização. Tente abrir o artefato no claude.ai.": "La IA no está disponible en esta vista. Intenta abrir el artefacto en claude.ai.",
+  "Você não permitiu o uso da IA nesta página.": "No permitiste el uso de la IA en esta página.",
+  "Muitas perguntas seguidas. Tente de novo em alguns instantes.": "Demasiadas preguntas seguidas. Inténtalo de nuevo en unos instantes.",
+  "Não consegui gerar a resposta agora.": "No pude generar la respuesta ahora.",
+  "Pensando...": "Pensando...",
+  "Gerando lição de casa...": "Generando deberes...",
+  "Lição pronta. Tente antes de abrir o gabarito.": "Deberes listos. Intenta resolverlos antes de abrir la solución.",
+  "Ver gabarito": "Ver solucionario",
+  "Abra um vídeo da trilha primeiro.": "Abre primero un video de la ruta.",
+  "Escreva anotações ou palavras-chave de pelo menos um vídeo na aba Anotações.": "Escribe notas o palabras clave de al menos un video en la pestaña Notas.",
+  "Marque pelo menos um vídeo como concluído.": "Marca al menos un video como completado.",
+  "{q} exercícios · {n} vídeo(s) · {d}": "{q} ejercicios · {n} video(s) · {d}",
+  "Escreva sua dúvida de qualquer matéria para começar.": "Escribe tu duda sobre cualquier materia para empezar."
+ }
+};
+  const LOCALE = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+  const NOME_IDIOMA = { pt: 'português', en: 'English', es: 'español' };
+  let LANG = 'pt';
+  try { const g = localStorage.getItem('trilha-estudo-idioma'); if (LOCALE[g]) LANG = g; } catch (e) {}
+  const tx = (k, v) => {
+    let s = (LANG !== 'pt' && I18N[LANG] && I18N[LANG][k]) || k;
+    if (v) s = s.replace(/\{(\w+)\}/g, (_, n) => (v[n] ?? ''));
+    return s;
+  };
+  // Guarda os textos estáticos (em português) da página, para trocar de idioma depois.
+  const estaticos = [];
+  (function coletar() {
+    const raiz = document.querySelector('main');
+    const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) {
+      const pt = n.nodeValue.trim();
+      if (pt && !n.parentElement.closest('script, style')) estaticos.push({ n, pt, lead: n.nodeValue.match(/^\s*/)[0], trail: n.nodeValue.match(/\s*$/)[0] });
+    }
+    raiz.querySelectorAll('[placeholder], [aria-label]').forEach(el => {
+      ['placeholder', 'aria-label'].forEach(a => { if (el.hasAttribute(a)) estaticos.push({ el, attr: a, pt: el.getAttribute(a) }); });
+    });
+  })();
+  const TITULO_PT = document.title;
+  let TITULO = TITULO_PT;
+  function aplicarTextos() {
+    document.documentElement.lang = LOCALE[LANG];
+    for (const e of estaticos) {
+      if (e.n) e.n.nodeValue = e.lead + tx(e.pt) + e.trail;
+      else e.el.setAttribute(e.attr, tx(e.pt));
+    }
+    TITULO = tx(TITULO_PT);
+    document.title = TITULO;
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+  }
+  function setIdioma(l) {
+    if (!LOCALE[l]) return;
+    LANG = l;
+    try { localStorage.setItem('trilha-estudo-idioma', l); } catch (e) {}
+    aplicarTextos(); renderTudo(); renderLicao(); renderFoco();
+    $('#focoDica').textContent = tx(PRESETS[T.modo].dica);
+    $('#btnTema').setAttribute('aria-label', tx(temaAtual() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'));
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setIdioma(b.dataset.lang)));
+  function temaAtual() {
+    return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+  function aplicarTema(tema) {
+    document.documentElement.dataset.theme = tema;
+    $('#btnTema').classList.toggle('girado', tema === 'dark');
+    $('#btnTema').setAttribute('aria-label', tx(tema === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'));
+  }
+  $('#btnTema').addEventListener('click', () => {
+    const novo = temaAtual() === 'dark' ? 'light' : 'dark';
+    aplicarTema(novo);
+    try { localStorage.setItem('trilha-estudo-tema', novo); } catch (e) {}
+  });
+  try { const g = localStorage.getItem('trilha-estudo-tema'); if (g === 'dark' || g === 'light') aplicarTema(g); else aplicarTema(temaAtual()); } catch (e) {}
+
   // ---------- Helpers de trilhas ----------
   const trilhaAtual = () => S.trilhas.find(t => t.id === S.ativa) || null;
   const todos = () => S.trilhas.flatMap(t => t.videos);
@@ -635,12 +1164,12 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const t = trilhaAtual();
     const p = t ? progresso(t.videos) : progresso(todos());
     $('#ringBox').innerHTML = ICONE;
-    $('#ringBox').setAttribute('aria-label', (t ? `Progresso de ${t.nome}` : 'Progresso geral') + `: ${p.pct}%`);
-    if (t) $('#resumoTopo').textContent = `${t.nome} · ${p.done} de ${p.total} vídeos concluídos`;
+    $('#ringBox').setAttribute('aria-label', (t ? tx('Progresso de {t}', {t: t.nome}) : tx('Progresso geral')) + `: ${p.pct}%`);
+    if (t) $('#resumoTopo').textContent = tx('{t} · {d} de {n} vídeos concluídos', {t: t.nome, d: p.done, n: p.total});
     else if (S.trilhas.length) {
       const g = progresso(todos());
-      $('#resumoTopo').textContent = `${S.trilhas.length} trilha(s) · ${g.pct}% geral · ${g.done} de ${g.total} vídeos concluídos`;
-    } else $('#resumoTopo').textContent = 'Crie uma trilha para começar.';
+      $('#resumoTopo').textContent = tx('{k} trilha(s) · {p}% geral · {d} de {n} vídeos concluídos', {k: S.trilhas.length, p: g.pct, d: g.done, n: g.total});
+    } else $('#resumoTopo').textContent = tx('Crie uma trilha para começar.');
   }
 
   // ---------- Lista de trilhas e trilha aberta ----------
@@ -655,21 +1184,21 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
           ${circ(p.pct)}
           <div class="info">
             <h3>${esc(tr.nome)}</h3>
-            <small class="num">${p.done} de ${p.total} vídeos · ${topicosDe(tr)} tópico(s)</small>
-            <div class="row"><button class="btn ghost sm" data-abrir="${tr.id}">Abrir trilha</button></div>
+            <small class="num">${tx('{d} de {n} vídeos · {k} tópico(s)', {d: p.done, n: p.total, k: topicosDe(tr)})}</small>
+            <div class="row"><button class="btn ghost sm" data-abrir="${tr.id}">${tx('Abrir trilha')}</button></div>
           </div>
         </article>`;
-      }).join('') : '<div class="empty">Você ainda não tem trilhas. Crie uma acima e depois cole os vídeos dela.</div>';
+      }).join('') : `<div class="empty">${tx('Você ainda não tem trilhas. Crie uma acima e depois cole os vídeos dela.')}</div>`;
       return;
     }
     $('#detalheNome').textContent = t.nome;
     const v = t.lastId && t.videos.find(x => x.id === t.lastId);
-    $('#ondeParei').textContent = v ? v.title : 'Nenhum ainda';
+    $('#ondeParei').textContent = v ? v.title : tx('Nenhum ainda');
     const link = $('#continuar');
     if (v) { link.href = v.url; link.hidden = false; } else { link.hidden = true; link.removeAttribute('href'); }
 
     if (!t.videos.length) {
-      $('#topicos').innerHTML = '<div class="empty">Esta trilha está vazia. Abra "Montar ou substituir esta trilha" abaixo e cole os vídeos.</div>';
+      $('#topicos').innerHTML = `<div class="empty">${tx('Esta trilha está vazia. Abra "Montar ou substituir esta trilha" abaixo e cole os vídeos.')}</div>`;
       return;
     }
     const grupos = new Map();
@@ -682,7 +1211,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
         <ul>`;
       for (const x of vs) {
         html += `<li class="${x.done ? 'done' : ''} ${x.id === t.lastId ? 'current' : ''}">
-          <input type="checkbox" data-act="done" data-id="${x.id}" ${x.done ? 'checked' : ''} aria-label="Marcar como concluído: ${esc(x.title)}">
+          <input type="checkbox" data-act="done" data-id="${x.id}" ${x.done ? 'checked' : ''} aria-label="${esc(tx('Marcar como concluído: {t}', {t: x.title}))}">
           <a href="${esc(x.url)}" target="_blank" rel="noopener" data-act="abrir" data-id="${x.id}">${esc(x.title)}</a>
         </li>`;
       }
@@ -792,11 +1321,11 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const hoje = ymd(new Date());
     const feitos = todos().filter(v => v.done && v.doneAt === hoje);
     const st = $('#statusDia');
-    if (!feitos.length) { st.className = 'status err'; st.textContent = 'Marque pelo menos um vídeo como concluído hoje para fechar o dia.'; return; }
+    if (!feitos.length) { st.className = 'status err'; st.textContent = tx('Marque pelo menos um vídeo como concluído hoje para fechar o dia.'); return; }
     st.textContent = '';
     const foco = S.foco && S.foco[hoje];
     const minutos = foco ? foco.min : 0;
-    $('#popupTexto').textContent = `Você concluiu ${feitos.length} vídeo(s) hoje${minutos ? ` e fez ${minutos} min de foco` : ''}. Continue assim!`;
+    $('#popupTexto').textContent = tx('Você concluiu {n} vídeo(s) hoje', {n: feitos.length}) + (minutos ? tx(' e fez {m} min de foco', {m: minutos}) : '') + tx('. Continue assim!');
     $('#popupLista').innerHTML = feitos.map(v => `<li>${esc(v.title)}</li>`).join('');
     popupDia.showModal();
   }
@@ -811,7 +1340,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   function resetFormLink() {
     editandoLink = null;
     $('#formLink').reset();
-    $('#btnSalvarLink').textContent = 'Salvar link';
+    $('#btnSalvarLink').textContent = tx('Salvar link');
     $('#btnCancelarLink').hidden = true;
   }
   function rotuloUrl(u) {
@@ -819,32 +1348,33 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     catch (e) { return u; }
   }
   const SEM_CATEGORIA = 'Sem categoria';
+  const nomeCategoria = c => (c === SEM_CATEGORIA ? tx(SEM_CATEGORIA) : c);
   const categoriaDe = l => l.categoria || SEM_CATEGORIA;
   function renderLinks() {
-    const cats = [...new Set(S.links.map(l => l.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const cats = [...new Set(S.links.map(l => l.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, LOCALE[LANG]));
     $('#listaCategorias').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
     const sel = $('#filtroCategoria');
     const atual = sel.value;
     const opcoes = S.links.some(l => !l.categoria) ? [...cats, SEM_CATEGORIA] : cats;
-    sel.innerHTML = '<option value="">Todas</option>' + opcoes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    sel.innerHTML = '<option value="">Todas</option>' + opcoes.map(c => `<option value="${esc(c)}">${esc(nomeCategoria(c))}</option>`).join('');
     if ([...sel.options].some(o => o.value === atual)) sel.value = atual;
     const filtro = sel.value;
     const visiveis = S.links.filter(l => !filtro || categoriaDe(l) === filtro);
     if (!visiveis.length) {
-      $('#listaLinks').innerHTML = `<div class="empty">${S.links.length ? 'Nenhum link nesta categoria.' : 'Nenhum link salvo ainda. Cole um endereço acima para começar.'}</div>`;
+      $('#listaLinks').innerHTML = `<div class="empty">${S.links.length ? tx('Nenhum link nesta categoria.') : tx('Nenhum link salvo ainda. Cole um endereço acima para começar.')}</div>`;
       return;
     }
     const grupos = new Map();
     visiveis.forEach(l => { const k = categoriaDe(l); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(l); });
-    $('#listaLinks').innerHTML = [...grupos.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(cat => `
+    $('#listaLinks').innerHTML = [...grupos.keys()].sort((a, b) => a.localeCompare(b, LOCALE[LANG])).map(cat => `
       <div class="link-grupo">
-        <h3>${esc(cat)} <small class="num muted">${grupos.get(cat).length}</small></h3>
+        <h3>${esc(nomeCategoria(cat))} <small class="num muted">${grupos.get(cat).length}</small></h3>
         <ul class="links">${grupos.get(cat).map(l => `<li>
           <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(rotuloUrl(l.url))}</a>
           ${l.sobre ? `<p>${esc(l.sobre)}</p>` : ''}
           <div class="row" style="gap:8px">
-            <button class="btn ghost sm" data-act="editar-link" data-id="${l.id}">Editar</button>
-            <button class="btn ghost sm" data-act="excluir-link" data-id="${l.id}">Excluir</button>
+            <button class="btn ghost sm" data-act="editar-link" data-id="${l.id}">${tx('Editar')}</button>
+            <button class="btn ghost sm" data-act="excluir-link" data-id="${l.id}">${tx('Excluir')}</button>
           </div>
         </li>`).join('')}</ul>
       </div>`).join('');
@@ -852,15 +1382,15 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   $('#formLink').addEventListener('submit', e => {
     e.preventDefault();
     const url = $('#linkUrl').value.trim();
-    if (!/^https?:\/\/\S+$/i.test(url)) return statusLink('Use um endereço que comece com http:// ou https://.', true);
+    if (!/^https?:\/\/\S+$/i.test(url)) return statusLink(tx('Use um endereço que comece com http:// ou https://.'), true);
     const dados = { url, categoria: $('#linkCategoria').value.trim(), sobre: $('#linkSobre').value.trim() };
     if (editandoLink) {
       const l = S.links.find(x => x.id === editandoLink);
       if (l) Object.assign(l, dados);
-      statusLink('Link atualizado.');
+      statusLink(tx('Link atualizado.'));
     } else {
       S.links.push({ id: uid(), ...dados, criado: ymd(new Date()) });
-      statusLink('Link salvo.');
+      statusLink(tx('Link salvo.'));
     }
     save(); resetFormLink(); renderLinks();
   });
@@ -876,13 +1406,13 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       $('#linkUrl').value = l.url;
       $('#linkCategoria').value = l.categoria || '';
       $('#linkSobre').value = l.sobre || '';
-      $('#btnSalvarLink').textContent = 'Salvar alterações';
+      $('#btnSalvarLink').textContent = tx('Salvar alterações');
       $('#btnCancelarLink').hidden = false;
-      statusLink('Editando um link salvo.');
+      statusLink(tx('Editando um link salvo.'));
       $('#linkUrl').focus();
     }
     if (btn.dataset.act === 'excluir-link') {
-      armar(btn, 'Clique de novo para excluir', 'Excluir', () => {
+      armar(btn, tx('Clique de novo para excluir'), tx('Excluir'), () => {
         S.links = S.links.filter(x => x.id !== l.id);
         if (editandoLink === l.id) resetFormLink();
         save(); renderLinks();
@@ -904,9 +1434,10 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     return Array.from({ length: 7 }, (_, i) => { const d = new Date(ini); d.setDate(ini.getDate() + i); return d; });
   }
   function tituloAgenda(dias) {
-    if (dias.length === 1) return dias[0].toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (dias.length === 1) return dias[0].toLocaleDateString(LOCALE[LANG], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (LANG !== 'pt') return `${dias[0].toLocaleDateString(LOCALE[LANG], { day: 'numeric', month: 'short' })} – ${dias[6].toLocaleDateString(LOCALE[LANG], { day: 'numeric', month: 'short', year: 'numeric' })}`;
     const a = dias[0], b = dias[6];
-    return `${a.getDate()} de ${a.toLocaleDateString('pt-BR', { month: 'long' })} a ${b.getDate()} de ${b.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`;
+    return `${a.getDate()} de ${a.toLocaleDateString(LOCALE[LANG], { month: 'long' })} a ${b.getDate()} de ${b.toLocaleDateString(LOCALE[LANG], { month: 'long', year: 'numeric' })}`;
   }
   function renderAgendaCal() {
     const dias = diasDaVista();
@@ -918,7 +1449,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     $('#agDia').setAttribute('aria-pressed', String(agVista === 'dia'));
     $('#agSemana').setAttribute('aria-pressed', String(agVista === 'semana'));
     grade.style.setProperty('--cols', dias.length);
-    const cab = dias.map(d => `<div class="dia-cab${ymd(d) === hoje ? ' hoje' : ''}">${DIAS[d.getDay()]}<strong>${d.getDate()}</strong></div>`).join('');
+    const cab = dias.map(d => `<div class="dia-cab${ymd(d) === hoje ? ' hoje' : ''}">${tx(DIAS[d.getDay()])}<strong>${d.getDate()}</strong></div>`).join('');
     const colunas = dias.map(d => {
       const k = ymd(d);
       const evs = S.compromissos.filter(c => c.data === k).sort((a, b) => minDe(a.inicio) - minDe(b.inicio));
@@ -957,7 +1488,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   function abrirComp(c, novo) {
     editandoComp = c ? c.id : null;
     const base = c || { titulo: '', data: (novo && novo.data) || ymd(agRef), inicio: (novo && novo.inicio) || '09:00', fim: (novo && novo.fim) || '10:00', descricao: '', cor: 'azul', aviso: false };
-    $('#compTitulo').textContent = c ? 'Editar compromisso' : 'Novo compromisso';
+    $('#compTitulo').textContent = c ? tx('Editar compromisso') : tx('Novo compromisso');
     $('#compNome').value = base.titulo;
     $('#compData').value = base.data;
     $('#compInicio').value = base.inicio;
@@ -966,7 +1497,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     $('#compCor').value = base.cor;
     $('#compAviso').checked = !!base.aviso;
     const btnExcluir = $('#btnExcluirComp');
-    btnExcluir.hidden = !c; btnExcluir.dataset.armed = '0'; btnExcluir.textContent = 'Excluir';
+    btnExcluir.hidden = !c; btnExcluir.dataset.armed = '0'; btnExcluir.textContent = tx('Excluir');
     $('#formCompromisso').hidden = false;
     statusComp('');
     $('#compNome').focus();
@@ -988,9 +1519,9 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     e.preventDefault();
     const titulo = $('#compNome').value.trim();
     const data = $('#compData').value, inicio = $('#compInicio').value, fim = $('#compFim').value;
-    if (!titulo) return statusComp('Dê um título ao compromisso.', true);
-    if (!data || !inicio || !fim) return statusComp('Escolha o dia, o início e o fim.', true);
-    if (inicio >= fim) return statusComp('O fim precisa ser depois do início.', true);
+    if (!titulo) return statusComp(tx('Dê um título ao compromisso.'), true);
+    if (!data || !inicio || !fim) return statusComp(tx('Escolha o dia, o início e o fim.'), true);
+    if (inicio >= fim) return statusComp(tx('O fim precisa ser depois do início.'), true);
     const dados = { titulo, data, inicio, fim, descricao: $('#compDesc').value.trim(), cor: $('#compCor').value, aviso: $('#compAviso').checked };
     if (editandoComp) Object.assign(S.compromissos.find(c => c.id === editandoComp) || {}, dados);
     else S.compromissos.push({ id: uid(), ...dados });
@@ -998,12 +1529,12 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const [y, m, d] = data.split('-').map(Number);
     agRef = new Date(y, m - 1, d); // mostra o dia do compromisso salvo
     fecharComp(); renderAgendaCal();
-    statusAgenda('Compromisso salvo.');
+    statusAgenda(tx('Compromisso salvo.'));
   });
-  $('#btnExcluirComp').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para excluir', 'Excluir', () => {
+  $('#btnExcluirComp').addEventListener('click', e => armar(e.currentTarget, tx('Clique de novo para excluir'), tx('Excluir'), () => {
     S.compromissos = S.compromissos.filter(c => c.id !== editandoComp);
     save(); fecharComp(); renderAgendaCal();
-    statusAgenda('Compromisso excluído.');
+    statusAgenda(tx('Compromisso excluído.'));
   }));
   $('#agAnterior').addEventListener('click', () => { agRef.setDate(agRef.getDate() - (agVista === 'dia' ? 1 : 7)); renderAgendaCal(); });
   $('#agProximo').addEventListener('click', () => { agRef.setDate(agRef.getDate() + (agVista === 'dia' ? 1 : 7)); renderAgendaCal(); });
@@ -1036,11 +1567,11 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   function salvarNome() {
     const t = trilhaAtual(); if (!t) return;
     const nome = $('#editarNome').value.trim();
-    if (!nome) return statusNome('Dê um nome para a trilha.', true);
+    if (!nome) return statusNome(tx('Dê um nome para a trilha.'), true);
     t.nome = nome;
     fecharEdicaoNome();
     renderTudo();
-    statusNome('Nome atualizado.');
+    statusNome(tx('Nome atualizado.'));
   }
   $('#btnSalvarNome').addEventListener('click', salvarNome);
   $('#btnCancelarNome').addEventListener('click', fecharEdicaoNome);
@@ -1053,8 +1584,8 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   const statusNova = (msg, erro) => { const s = $('#statusNova'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
   $('#btnNova').addEventListener('click', () => {
     const nome = $('#novaNome').value.trim();
-    if (!nome) return statusNova('Dê um nome para a trilha.', true);
-    if (S.trilhas.some(t => t.nome.toLowerCase() === nome.toLowerCase())) return statusNova('Já existe uma trilha com esse nome.', true);
+    if (!nome) return statusNova(tx('Dê um nome para a trilha.'), true);
+    if (S.trilhas.some(t => t.nome.toLowerCase() === nome.toLowerCase())) return statusNova(tx('Já existe uma trilha com esse nome.'), true);
     const t = { id: uid(), nome, videos: [], lastId: null };
     S.trilhas.push(t); S.ativa = t.id;
     $('#novaNome').value = '';
@@ -1071,7 +1602,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     }
     btn.dataset.armed = '0'; btn.textContent = original; acao();
   }
-  $('#btnExcluirTrilha').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para excluir', 'Excluir trilha', () => {
+  $('#btnExcluirTrilha').addEventListener('click', e => armar(e.currentTarget, tx('Clique de novo para excluir'), tx('Excluir trilha'), () => {
     S.trilhas = S.trilhas.filter(t => t.id !== S.ativa); S.ativa = null; renderTudo();
   }));
 
@@ -1095,22 +1626,22 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   $('#btnAdicionar').addEventListener('click', () => {
     const t = trilhaAtual(); if (!t) return;
     const novos = parseTrilha($('#entrada').value);
-    if (!novos.length) return statusT('Nenhum link válido encontrado. Use http ou https.', true);
+    if (!novos.length) return statusT(tx('Nenhum link válido encontrado. Use http ou https.'), true);
     t.videos.push(...novos);
     $('#entrada').value = '';
-    statusT(`${novos.length} vídeo(s) adicionados.`);
+    statusT(tx('{n} vídeo(s) adicionados.', {n: novos.length}));
     renderTudo();
   });
   $('#btnSubstituir').addEventListener('click', () => {
     const t = trilhaAtual(); if (!t) return;
     const novos = parseTrilha($('#entrada').value);
-    if (!novos.length) return statusT('Nenhum link válido encontrado. Use http ou https.', true);
+    if (!novos.length) return statusT(tx('Nenhum link válido encontrado. Use http ou https.'), true);
     t.videos = novos; t.lastId = null;
     $('#entrada').value = '';
-    statusT(`Trilha substituída com ${novos.length} vídeo(s).`);
+    statusT(tx('Trilha substituída com {n} vídeo(s).', {n: novos.length}));
     renderTudo();
   });
-  $('#btnLimpar').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para apagar os vídeos', 'Limpar trilha', () => {
+  $('#btnLimpar').addEventListener('click', e => armar(e.currentTarget, tx('Clique de novo para apagar os vídeos'), tx('Limpar trilha'), () => {
     const t = trilhaAtual(); if (!t) return;
     t.videos = []; t.lastId = null;
     renderTudo();
@@ -1121,16 +1652,16 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   const statusImp = (msg, erro) => { const s = $('#statusImport'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
   $('#btnImportar').addEventListener('click', async () => {
     const link = $('#linkPlaylist').value.trim();
-    if (!link) return statusImp('Cole o link da playlist.', true);
-    statusImp('Buscando a playlist no servidor...');
+    if (!link) return statusImp(tx('Cole o link da playlist.'), true);
+    statusImp(tx('Buscando a playlist no servidor...'));
     try {
       const r = await fetch(`${SERVIDOR}/api/playlist?url=${encodeURIComponent(link)}`);
       const j = await r.json();
-      if (!r.ok) throw new Error(j.erro || 'erro ao buscar a playlist');
+      if (!r.ok) throw new Error(j.erro || tx('erro ao buscar a playlist'));
       $('#entrada').value = j.videos.map(v => `${v.titulo} | ${v.url}`).join('\n');
-      statusImp(`${j.videos.length} vídeo(s) de "${j.titulo}" carregados. Confira e clique em Adicionar.`);
+      statusImp(tx('{n} vídeo(s) de "{t}" carregados. Confira e clique em Adicionar.', {n: j.videos.length, t: j.titulo}));
     } catch (err) {
-      statusImp('Não consegui importar: ' + err.message + '. Rode o servidor: abra a pasta backend e execute iniciar.sh (Linux/macOS) ou iniciar.bat (Windows).', true);
+      statusImp(tx('Não consegui importar: {e}. Rode o servidor: abra a pasta backend e execute iniciar.sh (Linux/macOS) ou iniciar.bat (Windows).', {e: err.message}), true);
     }
   });
 
@@ -1178,7 +1709,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   function lerRegistrosCsv(texto) {
     const [cab, ...corpo] = lerCsv(texto);
     if (!cab || !cab.map(c => c.trim()).includes('tipo')) {
-      throw new Error('Este arquivo não parece ser uma exportação da trilha (falta a coluna "tipo").');
+      throw new Error(tx('Este arquivo não parece ser uma exportação da trilha (falta a coluna "tipo").'));
     }
     return corpo.map(l => Object.fromEntries(cab.map((c, i) => [c.trim(), l[i] ?? ''])));
   }
@@ -1244,7 +1775,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   $('#btnExportarCsv').addEventListener('click', async () => {
     const nome = `trilha-estudo-${ymd(new Date())}.csv`;
     const r = await baixarCsv(nome, gerarCsv());
-    statusCsv(r === 'cancelado' ? 'Salvamento cancelado.' : `Arquivo ${nome} ${r === 'salvo' ? 'salvo' : 'baixado'}.`);
+    statusCsv(r === 'cancelado' ? tx('Salvamento cancelado.') : tx(r === 'salvo' ? 'Arquivo {n} salvo.' : 'Arquivo {n} baixado.', {n: nome}));
   });
 
   let csvPendente = null;
@@ -1257,10 +1788,10 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       const d = csvPendente;
       const videos = d.trilhas.reduce((n, t) => n + t.videos.length, 0);
       $('#modoCsv').hidden = false;
-      statusCsv(`Arquivo lido: ${d.trilhas.length} trilha(s), ${videos} vídeo(s), ${d.links.length} link(s), ${d.compromissos.length} compromisso(s)${d.lembrete ? ' e 1 lembrete' : ''}. Escolha como importar.`);
+      statusCsv(tx('Arquivo lido: {t} trilha(s), {v} vídeo(s), {l} link(s), {c} compromisso(s)', {t: d.trilhas.length, v: videos, l: d.links.length, c: d.compromissos.length}) + (d.lembrete ? tx(' e 1 lembrete') : '') + tx('. Escolha como importar.'));
     } catch (err) {
       csvPendente = null; $('#modoCsv').hidden = true;
-      statusCsv(err.message || 'Não foi possível ler o arquivo.', true);
+      statusCsv(err.message || tx('Não foi possível ler o arquivo.'), true);
     }
   });
 
@@ -1269,11 +1800,11 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const r = aplicarImportacao(csvPendente, modo);
     csvPendente = null; $('#modoCsv').hidden = true;
     statusCsv(modo === 'substituir'
-      ? 'Dados substituídos pelo arquivo.'
-      : `Importado: ${r.t} trilha(s), ${r.v} vídeo(s), ${r.l} link(s), ${r.c} compromisso(s). Itens repetidos foram ignorados.`);
+      ? tx('Dados substituídos pelo arquivo.')
+      : tx('Importado: {t} trilha(s), {v} vídeo(s), {l} link(s), {c} compromisso(s). Itens repetidos foram ignorados.', {t: r.t, v: r.v, l: r.l, c: r.c}));
   }
   $('#btnSomarCsv').addEventListener('click', () => importarCsv('somar'));
-  $('#btnSubstituirCsv').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para substituir', 'Substituir tudo', () => importarCsv('substituir')));
+  $('#btnSubstituirCsv').addEventListener('click', e => armar(e.currentTarget, tx('Clique de novo para substituir'), tx('Substituir tudo'), () => importarCsv('substituir')));
 
   // ---------- Agenda e lembretes ----------
   const notifOK = typeof Notification !== 'undefined';
@@ -1317,17 +1848,16 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   }
   $('#btnTestarSom').addEventListener('click', () => { liberarSom(); tocarAlarme(); });
   $('#btnMostrarPostit').addEventListener('click', () => {
-    mostrarPostit(S.lembrete || 'Hora da sua sessão de estudo.', 'Lembrete', { tipo: 'lembrete' });
+    mostrarPostit(S.lembrete || tx('Hora da sua sessão de estudo.'), tx('Lembrete'), { tipo: 'lembrete' });
   });
   // O título da aba pisca até a pessoa voltar para a página.
-  const TITULO = document.title;
   let piscaTitulo = null;
   function pararAtencao() { clearInterval(piscaTitulo); piscaTitulo = null; document.title = TITULO; }
   function chamarAtencao() {
     pararAtencao();
     let alterna = false;
     piscaTitulo = setInterval(() => {
-      document.title = alterna ? TITULO : 'Hora de estudar';
+      document.title = alterna ? TITULO : tx('Hora de estudar');
       alterna = !alterna;
     }, 1000);
     setTimeout(pararAtencao, 60000);
@@ -1374,13 +1904,13 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
         <span>${esc(titulo)}</span>
         <span class="postit-barra">
           <span class="num">${pad(new Date().getHours())}:${pad(new Date().getMinutes())}</span>
-          <button class="postit-x" type="button" data-acao="minimizar" aria-label="Minimizar">–</button>
-          <button class="postit-x" type="button" data-acao="fechar" aria-label="Fechar">×</button>
+          <button class="postit-x" type="button" data-acao="minimizar" aria-label="${tx('Minimizar')}">–</button>
+          <button class="postit-x" type="button" data-acao="fechar" aria-label="${tx('Fechar')}">×</button>
         </span>
       </div>
       <div class="postit-corpo">${esc(corpo)}</div>
       <div class="postit-acoes">
-        ${fonte ? '<button class="btn ghost sm" type="button" data-acao="excluir">Excluir</button>' : ''}
+        ${fonte ? `<button class="btn ghost sm" type="button" data-acao="excluir">${tx('Excluir')}</button>` : ''}
       </div>`;
     document.body.appendChild(n);
     n.addEventListener('click', e => {
@@ -1390,11 +1920,11 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       if (acao === 'minimizar') {
         const mini = n.classList.toggle('mini');
         b.textContent = mini ? '+' : '–';
-        b.setAttribute('aria-label', mini ? 'Expandir' : 'Minimizar');
+        b.setAttribute('aria-label', mini ? tx('Expandir') : tx('Minimizar'));
         return;
       }
       if (acao === 'excluir') {
-        return armar(b, 'Confirmar exclusão', 'Excluir', () => { apagarFonte(fonte); n.remove(); });
+        return armar(b, tx('Confirmar exclusão'), tx('Excluir'), () => { apagarFonte(fonte); n.remove(); });
       }
       n.remove();
     });
@@ -1404,12 +1934,12 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   function remind(corpoFixo, fonte) {
     const lista = todos();
     const proximo = lista.find(v => !v.done) || lista[lista.length - 1];
-    const corpo = corpoFixo || (proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.');
-    mostrarPostit(corpo, 'Hora de estudar', fonte);
+    const corpo = corpoFixo || (proximo ? tx('Próximo: {t}', {t: proximo.title}) : tx('Hora da sua sessão de estudo.'));
+    mostrarPostit(corpo, tx('Hora de estudar'), fonte);
     chamarAtencao();
     if (notifOK && Notification.permission === 'granted') {
       try {
-        const n = new Notification('Hora de estudar', { body: corpo, tag: 'estudo' });
+        const n = new Notification(tx('Hora de estudar'), { body: corpo, tag: 'estudo' });
         // Clicar na notificação traz a página para a frente e abre a aba Trilhas.
         n.onclick = () => { window.focus(); irParaAba('trilha'); pararAtencao(); n.close(); };
       } catch (e) {}
@@ -1421,7 +1951,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const sel = $('#selVideo');
     const atual = sel.value;
     const lista = todos();
-    if (!lista.length) { sel.innerHTML = '<option>Nenhum vídeo</option>'; sel.disabled = true; $('#editorVideo').innerHTML = ''; return; }
+    if (!lista.length) { sel.innerHTML = `<option>${tx('Nenhum vídeo')}</option>`; sel.disabled = true; $('#editorVideo').innerHTML = ''; return; }
     sel.disabled = false;
     sel.innerHTML = S.trilhas.filter(t => t.videos.length).map(t =>
       `<optgroup label="${esc(t.nome)}">${t.videos.map(v => `<option value="${v.id}">${esc(v.topic)} · ${esc(v.title)}</option>`).join('')}</optgroup>`
@@ -1433,22 +1963,22 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const v = find($('#selVideo').value);
     if (!v) return;
     $('#editorVideo').innerHTML = `
-      <label>Suas anotações
-        <textarea id="fNotas" placeholder="O que você entendeu, dúvidas, trechos importantes">${esc(v.notes)}</textarea>
+      <label>${tx('Suas anotações')}
+        <textarea id="fNotas" placeholder="${tx('O que você entendeu, dúvidas, trechos importantes')}">${esc(v.notes)}</textarea>
       </label>
-      <label>Palavras-chave (separadas por vírgula)
+      <label>${tx('Palavras-chave (separadas por vírgula)')}
         <input id="fChaves" value="${esc(v.keywords)}">
       </label>
       <div class="row">
-        <button class="btn" id="btnSalvarVideo">Salvar</button>
+        <button class="btn" id="btnSalvarVideo">${tx('Salvar')}</button>
       </div>
       <div class="row">
-        <button class="btn ghost" id="btnExercicios">Gerar exercícios deste vídeo</button>
-        <button class="btn ghost" id="btnPerguntarTutor">Perguntar ao tutor sobre este vídeo</button>
-        <button class="btn ghost" id="btnTranscricao">Buscar transcrição</button>
+        <button class="btn ghost" id="btnExercicios">${tx('Gerar exercícios deste vídeo')}</button>
+        <button class="btn ghost" id="btnPerguntarTutor">${tx('Perguntar ao tutor sobre este vídeo')}</button>
+        <button class="btn ghost" id="btnTranscricao">${tx('Buscar transcrição')}</button>
       </div>
       <div class="status" id="statusVideo"></div>
-      <p class="muted" style="font-size:13px">A IA não assiste ao vídeo. Ela usa o título, as suas anotações e as palavras-chave. Escreva mais anotações para um resultado melhor.</p>`;
+      <p class="muted" style="font-size:13px">${tx('A IA não assiste ao vídeo. Ela usa o título, as suas anotações e as palavras-chave. Escreva mais anotações para um resultado melhor.')}</p>`;
   }
   $('#selVideo').addEventListener('change', renderEditor);
   // Salva o que está nos campos antes de usar em outras partes (exercícios, tutor, IA).
@@ -1469,7 +1999,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     if (e.target.id === 'btnPerguntarTutor') {
       lerCampos(v);
       irParaAba('tutor');
-      $('#pergunta').value = `Explique o conteúdo do vídeo "${v.title}" (tópico: ${v.topic}). Minhas anotações: ${v.notes || '(nenhuma)'}. Palavras-chave: ${v.keywords || '(nenhuma)'}. Me ajude a entender os pontos principais.`;
+      $('#pergunta').value = tx('Explique o conteúdo do vídeo "{t}" (tópico: {p}). Minhas anotações: {n}. Palavras-chave: {k}. Me ajude a entender os pontos principais.', {t: v.title, p: v.topic, n: v.notes || tx('(nenhuma)'), k: v.keywords || tx('(nenhuma)')});
       $('#pergunta').focus();
       return;
     }
@@ -1477,20 +2007,20 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       lerCampos(v);
       const st = $('#statusVideo');
       const id = (v.url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1];
-      if (!id) { st.className = 'status err'; st.textContent = 'Não encontrei o ID do vídeo no link.'; return; }
-      st.className = 'status'; st.textContent = 'Buscando transcrição no servidor...';
+      if (!id) { st.className = 'status err'; st.textContent = tx('Não encontrei o ID do vídeo no link.'); return; }
+      st.className = 'status'; st.textContent = tx('Buscando transcrição no servidor...');
       try {
         const r = await fetch(`${SERVIDOR}/api/transcricao?id=${id}`);
         const j = await r.json();
         if (!r.ok) throw new Error(j.erro || 'falha');
-        v.notes = (v.notes ? v.notes + '\n\n' : '') + 'Transcrição:\n' + j.texto;
-        save(); renderEditor(); $('#statusVideo').textContent = 'Transcrição adicionada às anotações.';
-      } catch (err) { st.className = 'status err'; st.textContent = 'Não consegui buscar a transcrição: ' + err.message; }
+        v.notes = (v.notes ? v.notes + '\n\n' : '') + tx('Transcrição:') + '\n' + j.texto;
+        save(); renderEditor(); $('#statusVideo').textContent = tx('Transcrição adicionada às anotações.');
+      } catch (err) { st.className = 'status err'; st.textContent = tx('Não consegui buscar a transcrição: {e}', {e: err.message}); }
       return;
     }
     if (e.target.id === 'btnSalvarVideo') {
       lerCampos(v);
-      renderVista(); $('#statusVideo').textContent = 'Salvo.';
+      renderVista(); $('#statusVideo').textContent = tx('Salvo.');
     }
   });
 
@@ -1507,24 +2037,28 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   }
   async function askIA(mensagens, onText) {
     const ask = await getSample();
-    if (!ask) throw { msg: 'A IA não está disponível nesta visualização. Tente abrir o artefato no claude.ai.' };
+    if (!ask) throw { msg: tx('A IA não está disponível nesta visualização. Tente abrir o artefato no claude.ai.') };
     try {
       const r = await ask(mensagens, { onText: onText ? ({ text }) => onText(text) : undefined, modelTier: 'default' });
       return r.text || '';
     } catch (e) {
-      if (e && e.code === 'not_granted') throw { msg: 'Você não permitiu o uso da IA nesta página.' };
-      if (e && e.code === 'rate_limited') throw { msg: 'Muitas perguntas seguidas. Tente de novo em alguns instantes.' };
-      throw { msg: 'Não consegui gerar a resposta agora.' };
+      if (e && e.code === 'not_granted') throw { msg: tx('Você não permitiu o uso da IA nesta página.') };
+      if (e && e.code === 'rate_limited') throw { msg: tx('Muitas perguntas seguidas. Tente de novo em alguns instantes.') };
+      throw { msg: tx('Não consegui gerar a resposta agora.') };
     }
   }
 
   // ---------- Tutor ----------
-  const INSTRUCAO = `Você é um tutor paciente para lição de casa, em português. Explique o raciocínio passo a passo, dê uma pista antes da resposta final e, quando fizer sentido, proponha um exercício parecido para o aluno praticar. Se a pergunta não for de estudo, responda de forma breve e volte ao estudo.`;
+  const INSTRUCAO = {
+    pt: `Você é um tutor paciente para lição de casa, em português. Explique o raciocínio passo a passo, dê uma pista antes da resposta final e, quando fizer sentido, proponha um exercício parecido para o aluno praticar. Se a pergunta não for de estudo, responda de forma breve e volte ao estudo.`,
+    en: `You are a patient homework tutor. Explain the reasoning step by step, give a hint before the final answer and, when it makes sense, suggest a similar exercise for the student to practice. If the question is not about studying, answer briefly and return to studying. Answer in English.`,
+    es: `Eres un tutor paciente para los deberes. Explica el razonamiento paso a paso, da una pista antes de la respuesta final y, cuando tenga sentido, propón un ejercicio parecido para que el alumno practique. Si la pregunta no es de estudio, responde brevemente y vuelve al estudio. Responde en español.`
+  };
 
   function renderChat() {
     const box = $('#chat');
     if (!S.tutor.length) {
-      box.innerHTML = '<p class="muted">Escreva sua dúvida de qualquer matéria para começar.</p>';
+      box.innerHTML = `<p class="muted">${tx('Escreva sua dúvida de qualquer matéria para começar.')}</p>`;
       return;
     }
     box.innerHTML = S.tutor.map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'ai'}">${esc(m.content)}</div>`).join('');
@@ -1540,11 +2074,11 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const ai = { role: 'assistant', content: '' };
     S.tutor.push(ai);
     renderChat(); save();
-    const st = $('#statusTutor'); st.className = 'status'; st.textContent = 'Pensando...';
+    const st = $('#statusTutor'); st.className = 'status'; st.textContent = tx('Pensando...');
     $('#btnEnviar').disabled = true;
     // Monta o histórico sem a resposta vazia, com a instrução no primeiro turno.
     const hist = S.tutor.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
-    hist[0] = { role: 'user', content: INSTRUCAO + '\n\n' + hist[0].content };
+    hist[0] = { role: 'user', content: INSTRUCAO[LANG] + '\n\n' + hist[0].content };
     try {
       await askIA(hist, t => {
         ai.content = t;
@@ -1562,13 +2096,47 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   $('#btnLimparChat').addEventListener('click', () => { S.tutor = []; save(); renderChat(); });
 
   // ---------- Lição de casa (a partir dos vídeos e resumos) ----------
+  // Pedido de lição de casa. Sempre pede a linha "GABARITO:", que o código usa para separar a resposta.
+  const PROMPT_LICAO = {
+    pt: (q, lista) => `Crie uma lição de casa com exatamente ${q} exercícios em português, com base nos vídeos abaixo.
+Regras:
+- Use as anotações e as palavras-chave do aluno como base principal. Os exercícios devem cobrir os conceitos que eles citam.
+- Misture os tipos: cálculo direto, interpretação de conceito, aplicação em problema e um ou dois desafios.
+- Em ordem crescente de dificuldade. Numere de 1 a ${q}.
+- Use apenas o que os títulos, anotações e palavras-chave indicam. Se faltar detalhe, cubra o conceito do título.
+- Não escreva as respostas nos exercícios.
+Depois dos exercícios, escreva uma linha com exatamente "GABARITO:" e, em seguida, uma linha por exercício com a resposta curta.
+Vídeos:
+${lista}`,
+    en: (q, lista) => `Create a homework set with exactly ${q} exercises in English, based on the videos below.
+Rules:
+- Use the student's notes and keywords as the main basis. The exercises must cover the concepts they mention.
+- Mix the types: direct calculation, concept interpretation, applying it to a problem, and one or two challenges.
+- In increasing order of difficulty. Number them from 1 to ${q}.
+- Use only what the titles, notes and keywords indicate. If detail is missing, cover the concept in the title.
+- Do not write the answers in the exercises.
+After the exercises, write one line with exactly "GABARITO:" and then one line per exercise with the short answer.
+Videos:
+${lista}`,
+    es: (q, lista) => `Crea un conjunto de deberes con exactamente ${q} ejercicios en español, basado en los videos de abajo.
+Reglas:
+- Usa las notas y las palabras clave del alumno como base principal. Los ejercicios deben cubrir los conceptos que mencionan.
+- Mezcla los tipos: cálculo directo, interpretación de conceptos, aplicación en un problema y uno o dos desafíos.
+- En orden creciente de dificultad. Numéralos del 1 al ${q}.
+- Usa solo lo que indican los títulos, las notas y las palabras clave. Si falta detalle, cubre el concepto del título.
+- No escribas las respuestas en los ejercicios.
+Después de los ejercicios, escribe una línea con exactamente "GABARITO:" y luego una línea por ejercicio con la respuesta corta.
+Videos:
+${lista}`
+  };
+
   let licaoForcada = null;
   function renderLicao() {
     const box = $('#licaoOut');
     if (!S.licao) { box.innerHTML = ''; return; }
     box.innerHTML = `<small class="num">${esc(S.licao.info)}</small>
       <div style="white-space:pre-wrap">${esc(S.licao.exercicios)}</div>
-      ${S.licao.gabarito ? `<details><summary style="cursor:pointer; font-weight:500">Ver gabarito</summary><div style="white-space:pre-wrap; margin-top:8px">${esc(S.licao.gabarito)}</div></details>` : ''}`;
+      ${S.licao.gabarito ? `<details><summary style="cursor:pointer; font-weight:500">${tx('Ver gabarito')}</summary><div style="white-space:pre-wrap; margin-top:8px">${esc(S.licao.gabarito)}</div></details>` : ''}`;
   }
   $('#btnLicao').addEventListener('click', async () => {
     const st = $('#statusLicao');
@@ -1581,9 +2149,9 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     else base = escopo.filter(v => v.done);
     if (!base.length) {
       st.className = 'status err';
-      st.textContent = modo === 'ultimo' ? 'Abra um vídeo da trilha primeiro.'
-        : modo === 'resumos' ? 'Escreva anotações ou palavras-chave de pelo menos um vídeo na aba Anotações.'
-        : 'Marque pelo menos um vídeo como concluído.';
+      st.textContent = modo === 'ultimo' ? tx('Abra um vídeo da trilha primeiro.')
+        : modo === 'resumos' ? tx('Escreva anotações ou palavras-chave de pelo menos um vídeo na aba Anotações.')
+        : tx('Marque pelo menos um vídeo como concluído.');
       return;
     }
     let qtd = parseInt($('#licaoQtd').value, 10);
@@ -1591,26 +2159,17 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     qtd = Math.min(20, Math.max(10, qtd));
     $('#licaoQtd').value = qtd;
     const lista = base.map(v => `- ${v.title} (tópico: ${v.topic})${v.notes ? '. Anotações do aluno: ' + v.notes : ''}${v.keywords ? '. Palavras-chave: ' + v.keywords : ''}`).join('\n');
-    const prompt = `Crie uma lição de casa com exatamente ${qtd} exercícios em português, com base nos vídeos abaixo.
-Regras:
-- Use as anotações e as palavras-chave do aluno como base principal. Os exercícios devem cobrir os conceitos que eles citam.
-- Misture os tipos: cálculo direto, interpretação de conceito, aplicação em problema e um ou dois desafios.
-- Em ordem crescente de dificuldade. Numere de 1 a ${qtd}.
-- Use apenas o que os títulos, anotações e palavras-chave indicam. Se faltar detalhe, cubra o conceito do título.
-- Não escreva as respostas nos exercícios.
-Depois dos exercícios, escreva uma linha com exatamente "GABARITO:" e, em seguida, uma linha por exercício com a resposta curta.
-Vídeos:
-${lista}`;
-    st.className = 'status'; st.textContent = 'Gerando lição de casa...';
+    const prompt = (PROMPT_LICAO[LANG] || PROMPT_LICAO.pt)(qtd, lista);
+    st.className = 'status'; st.textContent = tx('Gerando lição de casa...');
     $('#btnLicao').disabled = true;
     try {
       const out = await askIA([{ role: 'user', content: prompt }], null);
       const i = out.search(/GABARITO:/i);
       const exercicios = (i >= 0 ? out.slice(0, i) : out).trim();
       const gabarito = i >= 0 ? out.slice(i).replace(/^GABARITO:\s*/i, '').trim() : '';
-      S.licao = { info: `${qtd} exercícios · ${base.length} vídeo(s) · ${new Date().toLocaleDateString('pt-BR')}`, exercicios, gabarito };
+      S.licao = { info: tx('{q} exercícios · {n} vídeo(s) · {d}', {q: qtd, n: base.length, d: new Date().toLocaleDateString(LOCALE[LANG])}), exercicios, gabarito };
       save(); renderLicao();
-      st.textContent = 'Lição pronta. Tente antes de abrir o gabarito.';
+      st.textContent = tx('Lição pronta. Tente antes de abrir o gabarito.');
     } catch (err) { st.className = 'status err'; st.textContent = err.msg; }
     finally { $('#btnLicao').disabled = false; }
   });
@@ -1631,11 +2190,11 @@ ${lista}`;
 
   function renderFoco() {
     $('#focoTempo').textContent = fmt(restanteAgora());
-    $('#focoFase').textContent = T.fase === 'trab' ? 'Foco' : 'Pausa';
-    $('#focoBtn').textContent = T.rodando ? 'Pausar' : 'Iniciar';
-    $('#focoCiclos').textContent = `${T.ciclos} ciclo(s) concluído(s) nesta sessão`;
+    $('#focoFase').textContent = T.fase === 'trab' ? tx('Foco') : tx('Pausa');
+    $('#focoBtn').textContent = T.rodando ? tx('Pausar') : tx('Iniciar');
+    $('#focoCiclos').textContent = tx('{n} ciclo(s) concluído(s) nesta sessão', {n: T.ciclos});
     const h = S.foco && S.foco[ymd(new Date())];
-    $('#focoHoje').textContent = h ? `Hoje: ${h.min} min de foco em ${h.ciclos} ciclo(s).` : 'Hoje: nenhum ciclo de foco concluído ainda.';
+    $('#focoHoje').textContent = h ? tx('Hoje: {m} min de foco em {c} ciclo(s).', {m: h.min, c: h.ciclos}) : tx('Hoje: nenhum ciclo de foco concluído ainda.');
   }
   // Registra o ciclo de foco só quando termina sozinho; pular não conta.
   function trocarFase(concluida) {
@@ -1654,7 +2213,7 @@ ${lista}`;
     $('#focoAviso').textContent = msg;
     tocarAlarme();
     if (notifOK && Notification.permission === 'granted') {
-      try { new Notification('Cronômetro de estudo', { body: msg }); } catch (e) {}
+      try { new Notification(tx('Cronômetro de estudo'), { body: msg }); } catch (e) {}
     }
   }
   $('#focoBtn').addEventListener('click', () => {
@@ -1683,7 +2242,7 @@ ${lista}`;
     if (T.modo !== 'custom') { T.trab = p.trab; T.pausa = p.pausa; }
     else { T.trab = clampMin($('#focoTrab').value, 25); T.pausa = clampMin($('#focoPausa').value, 5); }
     $('#focoTrab').value = T.trab; $('#focoPausa').value = T.pausa;
-    $('#focoDica').textContent = p.dica;
+    $('#focoDica').textContent = tx(p.dica);
     aplicarModo();
   });
   ['#focoTrab', '#focoPausa'].forEach(sel => $(sel).addEventListener('change', () => {
@@ -1698,13 +2257,14 @@ ${lista}`;
     if (Date.now() >= T.fim) {
       const era = T.fase;
       trocarFase(true);
-      avisoFoco(era === 'trab' ? 'Foco concluído. Pausa começando.' : 'Pausa terminou. Próximo ciclo de foco.');
+      avisoFoco(era === 'trab' ? tx('Foco concluído. Pausa começando.') : tx('Pausa terminou. Próximo ciclo de foco.'));
     }
     renderFoco();
   }, 1000);
 
   // ---------- Início ----------
-  $('#focoDica').textContent = PRESETS[T.modo].dica;
+  aplicarTextos();
+  $('#focoDica').textContent = tx(PRESETS[T.modo].dica);
   renderTudo();
   renderLicao();
 })();
