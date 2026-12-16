@@ -68,3 +68,18 @@ test('o cronômetro de foco registra o ciclo quando termina sozinho', async ({ p
   await expect(page.locator('#focoCiclos')).toHaveText('1 ciclo(s) concluído(s) nesta sessão');
   await expect(page.locator('#focoHoje')).toHaveText('Hoje: 25 min de foco em 1 ciclo(s).');
 });
+
+test('compromisso com aviso dispara o lembrete no horário dele', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.click('#btnNovoCompromisso');
+  await page.fill('#compNome', 'Reunião de grupo');
+  await page.fill('#compInicio', '10:00');
+  await page.fill('#compFim', '11:00');
+  await page.check('#compAviso');
+  await page.click('#btnSalvarComp');
+  await page.clock.runFor(20_000);
+  await c.irAba(page, 'trilha');
+  await expect(page.locator('.banner')).toContainText('Reunião de grupo');
+});

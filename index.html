@@ -173,6 +173,35 @@ ul.tips li{margin-bottom:6px}
 #player{position:fixed; right:16px; bottom:16px; width:min(420px, calc(100vw - 32px)); z-index:30; background:var(--bg); border:1px solid var(--rule); border-radius:6px; padding:10px; box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #player .frame{position:relative; aspect-ratio:16/9; width:100%}
 #player iframe{position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:4px; background:#000}
+/* Agenda em grade */
+.grade{border:1px solid var(--rule); border-radius:6px; overflow:hidden; background:var(--bg)}
+.grade-scroll{overflow:auto; max-height:560px; position:relative}
+.grade-inner{min-width:calc(48px + var(--cols) * 96px)}
+.grade-cab,.grade-corpo{display:grid; grid-template-columns:48px repeat(var(--cols), minmax(0,1fr))}
+.grade-cab{position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--rule)}
+.dia-cab{padding:8px 4px; font-size:12px; color:var(--muted); text-align:center; border-left:1px solid var(--rule)}
+.dia-cab strong{display:block; font-family:var(--serif); font-size:17px; font-weight:600; color:var(--ink)}
+.dia-cab.hoje strong{color:var(--action)}
+.horas{position:relative}
+.hora-rot{height:56px; font-size:11px; color:var(--muted); text-align:right; padding:0 8px 0 0; font-variant-numeric:tabular-nums; transform:translateY(-6px)}
+.coluna{position:relative; height:1344px; border-left:1px solid var(--rule); cursor:cell; background-image:repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 56px)}
+.evento{position:absolute; display:block; border:0; border-radius:4px; padding:4px 6px; font:inherit; font-size:12px; line-height:1.3; color:#fff; text-align:left; overflow:hidden; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.evento strong{display:block; font-weight:600; overflow-wrap:anywhere}
+.evento small{display:block; opacity:.9; font-variant-numeric:tabular-nums}
+.evento.cor-azul{background:var(--action)}
+.evento.cor-terracota{background:var(--progress)}
+.evento.cor-verde{background:#3d7a4f}
+.evento.cor-cinza{background:#6b7280}
+.agora{position:absolute; left:0; right:0; height:2px; background:var(--progress); z-index:1}
+
+/* Links salvos */
+.links{list-style:none; margin:0; padding:0; display:grid}
+.links li{padding:14px 0; border-top:1px solid var(--rule); display:grid; gap:6px}
+.links li a{color:var(--action); overflow-wrap:anywhere}
+.links p{margin:0; color:var(--muted); font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere}
+.link-grupo{display:grid; gap:4px; margin-top:18px}
+.link-grupo h3{font-family:var(--serif); font-weight:600; font-size:1.2rem; margin:0}
+
 /* Popup de conclusão do dia */
 dialog#popupDia{border:1px solid var(--rule); border-radius:10px; padding:32px 28px; width:min(420px, calc(100vw - 32px)); background:var(--bg); color:var(--ink); box-shadow:0 18px 48px rgba(0,0,0,.28)}
 dialog#popupDia::backdrop{background:rgba(10,12,18,.55)}
@@ -203,6 +232,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
     <button role="tab" data-tab="resumos" aria-selected="false">Anotações</button>
     <button role="tab" data-tab="tutor" aria-selected="false">Tutor</button>
+    <button role="tab" data-tab="links" aria-selected="false">Links</button>
   </nav>
 
   <!-- TRILHAS -->
@@ -325,6 +355,65 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   <!-- AGENDA -->
   <section id="tab-agenda" hidden>
     <div class="stack">
+      <div class="row" style="justify-content:space-between; align-items:center">
+        <h2 style="margin:0">Agenda</h2>
+        <button class="btn" id="btnNovoCompromisso">Novo compromisso</button>
+      </div>
+      <div class="row" style="justify-content:space-between; align-items:center; gap:10px">
+        <div class="row" style="gap:6px">
+          <button class="btn ghost sm" id="agAnterior" aria-label="Anterior">←</button>
+          <button class="btn ghost sm" id="agHoje">Hoje</button>
+          <button class="btn ghost sm" id="agProximo" aria-label="Próximo">→</button>
+          <strong id="agTitulo" style="font-family:var(--serif); font-weight:600; margin-left:6px"></strong>
+        </div>
+        <div class="row" style="gap:6px" role="group" aria-label="Modo de exibição">
+          <button class="btn ghost sm" id="agDia" aria-pressed="true">Dia</button>
+          <button class="btn ghost sm" id="agSemana" aria-pressed="false">Semana</button>
+        </div>
+      </div>
+      <div id="agGrade" class="grade"></div>
+      <p class="muted" style="font-size:13px; margin:0">Clique num horário vazio para criar um compromisso, ou num compromisso para editar.</p>
+    </div>
+
+    <form id="formCompromisso" class="card stack" hidden style="margin-top:18px">
+      <h3 id="compTitulo" style="margin:0">Novo compromisso</h3>
+      <label>Título
+        <input id="compNome" maxlength="80" placeholder="ex.: Revisar integrais">
+      </label>
+      <div class="row" style="gap:12px">
+        <label style="flex:1; min-width:150px">Dia
+          <input type="date" id="compData">
+        </label>
+        <label style="flex:1; min-width:110px">Início
+          <input type="time" id="compInicio">
+        </label>
+        <label style="flex:1; min-width:110px">Fim
+          <input type="time" id="compFim">
+        </label>
+      </div>
+      <label>Descrição
+        <textarea id="compDesc" rows="2" maxlength="400"></textarea>
+      </label>
+      <div class="row" style="gap:16px; align-items:center">
+        <label>Cor
+          <select id="compCor">
+            <option value="azul">Azul</option>
+            <option value="terracota">Terracota</option>
+            <option value="verde">Verde</option>
+            <option value="cinza">Cinza</option>
+          </select>
+        </label>
+        <label class="row" style="gap:8px; color:var(--ink)"><input type="checkbox" id="compAviso"> Avisar no horário</label>
+      </div>
+      <div class="row">
+        <button class="btn" type="submit" id="btnSalvarComp">Salvar compromisso</button>
+        <button class="btn ghost" type="button" id="btnExcluirComp" hidden>Excluir</button>
+        <button class="btn ghost" type="button" id="btnFecharComp">Fechar</button>
+      </div>
+      <div class="status" id="statusComp"></div>
+    </form>
+
+    <div class="section stack">
       <h2>Lembrete diário</h2>
       <div class="row">
         <label style="flex:1; min-width:140px">Horário
@@ -415,6 +504,40 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       <div class="status" id="statusTutor"></div>
     </div>
   </section>
+  <!-- LINKS -->
+  <section id="tab-links" hidden>
+    <div class="stack">
+      <h2>Salvar um link</h2>
+      <form id="formLink" class="stack" autocomplete="off">
+        <label>Endereço
+          <input id="linkUrl" type="text" inputmode="url" placeholder="https://..." maxlength="500">
+        </label>
+        <label>Categoria
+          <input id="linkCategoria" list="listaCategorias" maxlength="40" placeholder="ex.: Matemática, Referências">
+          <datalist id="listaCategorias"></datalist>
+        </label>
+        <label>Sobre o link
+          <textarea id="linkSobre" rows="3" maxlength="600" placeholder="Do que se trata e por que você salvou"></textarea>
+        </label>
+        <div class="row">
+          <button class="btn" id="btnSalvarLink" type="submit">Salvar link</button>
+          <button class="btn ghost" id="btnCancelarLink" type="button" hidden>Cancelar edição</button>
+        </div>
+        <div class="status" id="statusLink"></div>
+      </form>
+    </div>
+
+    <div class="section stack">
+      <div class="row" style="justify-content:space-between; align-items:flex-end">
+        <h2 style="margin:0">Seus links</h2>
+        <label style="min-width:180px">Filtrar por categoria
+          <select id="filtroCategoria"><option value="">Todas</option></select>
+        </label>
+      </div>
+      <div id="listaLinks"></div>
+    </div>
+  </section>
+
   <aside id="player" hidden aria-label="Player do vídeo">
     <div class="row" style="justify-content:space-between; gap:10px; margin-bottom:8px">
       <small id="playerTitulo" style="min-width:0; overflow-wrap:anywhere; color:var(--ink)"></small>
@@ -442,7 +565,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   const defaults = () => ({
     trilhas: [], ativa: null, lastId: null,
     schedule: { time: '19:00', days: [1,2,3,4,5] },
-    lastNotified: '', dias: {}, foco: {}, tutor: [], licao: null, log: []
+    lastNotified: '', dias: {}, foco: {}, tutor: [], licao: null, log: [], links: [], compromissos: []
   });
 
   // Estado por visualização: fica no navegador desta pessoa.
@@ -484,7 +607,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   // ---------- Abas ----------
   function irParaAba(nome) {
     document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.tab === nome)));
-    ['trilha','foco','agenda','resumos','tutor'].forEach(t => { $('#tab-' + t).hidden = t !== nome; });
+    ['trilha','foco','agenda','resumos','tutor','links'].forEach(t => { $('#tab-' + t).hidden = t !== nome; });
   }
   document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => irParaAba(b.dataset.tab)));
 
@@ -551,7 +674,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
 
   function renderTudo() {
     renderRing(); renderVista(); renderSelVideo();
-    renderAgenda(); renderChat(); renderFoco(); save();
+    renderAgenda(); renderAgendaCal(); renderLinks(); renderChat(); renderFoco(); save();
   }
 
   // Cliques e mudanças nas trilhas (delegação).
@@ -660,6 +783,225 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   $('#btnFecharPopup').addEventListener('click', () => popupDia.close());
   // Clicar fora da caixa também fecha.
   popupDia.addEventListener('click', e => { if (e.target === popupDia) popupDia.close(); });
+
+  // ---------- Links salvos ----------
+  let editandoLink = null;
+  const statusLink = (msg, erro) => { const s = $('#statusLink'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
+  function resetFormLink() {
+    editandoLink = null;
+    $('#formLink').reset();
+    $('#btnSalvarLink').textContent = 'Salvar link';
+    $('#btnCancelarLink').hidden = true;
+  }
+  function rotuloUrl(u) {
+    try { const x = new URL(u); return x.host + (x.pathname !== '/' ? x.pathname : '') + x.search; }
+    catch (e) { return u; }
+  }
+  const SEM_CATEGORIA = 'Sem categoria';
+  const categoriaDe = l => l.categoria || SEM_CATEGORIA;
+  function renderLinks() {
+    const cats = [...new Set(S.links.map(l => l.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    $('#listaCategorias').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+    const sel = $('#filtroCategoria');
+    const atual = sel.value;
+    const opcoes = S.links.some(l => !l.categoria) ? [...cats, SEM_CATEGORIA] : cats;
+    sel.innerHTML = '<option value="">Todas</option>' + opcoes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    if ([...sel.options].some(o => o.value === atual)) sel.value = atual;
+    const filtro = sel.value;
+    const visiveis = S.links.filter(l => !filtro || categoriaDe(l) === filtro);
+    if (!visiveis.length) {
+      $('#listaLinks').innerHTML = `<div class="empty">${S.links.length ? 'Nenhum link nesta categoria.' : 'Nenhum link salvo ainda. Cole um endereço acima para começar.'}</div>`;
+      return;
+    }
+    const grupos = new Map();
+    visiveis.forEach(l => { const k = categoriaDe(l); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(l); });
+    $('#listaLinks').innerHTML = [...grupos.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(cat => `
+      <div class="link-grupo">
+        <h3>${esc(cat)} <small class="num muted">${grupos.get(cat).length}</small></h3>
+        <ul class="links">${grupos.get(cat).map(l => `<li>
+          <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(rotuloUrl(l.url))}</a>
+          ${l.sobre ? `<p>${esc(l.sobre)}</p>` : ''}
+          <div class="row" style="gap:8px">
+            <button class="btn ghost sm" data-act="editar-link" data-id="${l.id}">Editar</button>
+            <button class="btn ghost sm" data-act="excluir-link" data-id="${l.id}">Excluir</button>
+          </div>
+        </li>`).join('')}</ul>
+      </div>`).join('');
+  }
+  $('#formLink').addEventListener('submit', e => {
+    e.preventDefault();
+    const url = $('#linkUrl').value.trim();
+    if (!/^https?:\/\/\S+$/i.test(url)) return statusLink('Use um endereço que comece com http:// ou https://.', true);
+    const dados = { url, categoria: $('#linkCategoria').value.trim(), sobre: $('#linkSobre').value.trim() };
+    if (editandoLink) {
+      const l = S.links.find(x => x.id === editandoLink);
+      if (l) Object.assign(l, dados);
+      statusLink('Link atualizado.');
+    } else {
+      S.links.push({ id: uid(), ...dados, criado: ymd(new Date()) });
+      statusLink('Link salvo.');
+    }
+    save(); resetFormLink(); renderLinks();
+  });
+  $('#btnCancelarLink').addEventListener('click', () => { resetFormLink(); statusLink(''); });
+  $('#filtroCategoria').addEventListener('change', renderLinks);
+  $('#listaLinks').addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const l = S.links.find(x => x.id === btn.dataset.id);
+    if (!l) return;
+    if (btn.dataset.act === 'editar-link') {
+      editandoLink = l.id;
+      $('#linkUrl').value = l.url;
+      $('#linkCategoria').value = l.categoria || '';
+      $('#linkSobre').value = l.sobre || '';
+      $('#btnSalvarLink').textContent = 'Salvar alterações';
+      $('#btnCancelarLink').hidden = false;
+      statusLink('Editando um link salvo.');
+      $('#linkUrl').focus();
+    }
+    if (btn.dataset.act === 'excluir-link') {
+      armar(btn, 'Clique de novo para excluir', 'Excluir', () => {
+        S.links = S.links.filter(x => x.id !== l.id);
+        if (editandoLink === l.id) resetFormLink();
+        save(); renderLinks();
+      });
+    }
+  });
+
+  // ---------- Agenda em grade (dia e semana) ----------
+  const H_HORA = 56; // altura de uma hora, em px
+  let agVista = 'dia';
+  let agRef = new Date(); agRef.setHours(0, 0, 0, 0);
+  let agScrollInicial = true;
+  let editandoComp = null;
+  const minDe = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+  const hmDe = min => pad(Math.floor(min / 60)) + ':' + pad(min % 60);
+  function diasDaVista() {
+    if (agVista === 'dia') return [new Date(agRef)];
+    const ini = new Date(agRef); ini.setDate(agRef.getDate() - agRef.getDay());
+    return Array.from({ length: 7 }, (_, i) => { const d = new Date(ini); d.setDate(ini.getDate() + i); return d; });
+  }
+  function tituloAgenda(dias) {
+    if (dias.length === 1) return dias[0].toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const a = dias[0], b = dias[6];
+    return `${a.getDate()} de ${a.toLocaleDateString('pt-BR', { month: 'long' })} a ${b.getDate()} de ${b.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`;
+  }
+  function renderAgendaCal() {
+    const dias = diasDaVista();
+    const hoje = ymd(new Date());
+    const grade = $('#agGrade');
+    const antes = grade.querySelector('.grade-scroll');
+    const rolagem = antes ? antes.scrollTop : null;
+    $('#agTitulo').textContent = tituloAgenda(dias);
+    $('#agDia').setAttribute('aria-pressed', String(agVista === 'dia'));
+    $('#agSemana').setAttribute('aria-pressed', String(agVista === 'semana'));
+    grade.style.setProperty('--cols', dias.length);
+    const cab = dias.map(d => `<div class="dia-cab${ymd(d) === hoje ? ' hoje' : ''}">${DIAS[d.getDay()]}<strong>${d.getDate()}</strong></div>`).join('');
+    const colunas = dias.map(d => {
+      const k = ymd(d);
+      const evs = S.compromissos.filter(c => c.data === k).sort((a, b) => minDe(a.inicio) - minDe(b.inicio));
+      // Compromissos que se sobrepõem ficam lado a lado.
+      const fimDaFaixa = []; const faixa = new Map();
+      evs.forEach(c => {
+        const ini = minDe(c.inicio);
+        let i = fimDaFaixa.findIndex(f => ini >= f);
+        if (i < 0) { i = fimDaFaixa.length; fimDaFaixa.push(0); }
+        fimDaFaixa[i] = minDe(c.fim); faixa.set(c.id, i);
+      });
+      const n = Math.max(1, fimDaFaixa.length);
+      const eventos = evs.map(c => {
+        const top = minDe(c.inicio) * H_HORA / 60;
+        const alt = Math.max(24, (minDe(c.fim) - minDe(c.inicio)) * H_HORA / 60 - 2);
+        const i = faixa.get(c.id);
+        return `<button type="button" class="evento cor-${esc(c.cor)}" data-id="${c.id}" style="top:${top}px; height:${alt}px; left:calc(${i * 100 / n}% + 2px); width:calc(${100 / n}% - 4px)"><strong>${esc(c.titulo)}</strong><small>${c.inicio}–${c.fim}</small></button>`;
+      }).join('');
+      let agora = '';
+      if (k === hoje) {
+        const agoraD = new Date();
+        agora = `<div class="agora" style="top:${(agoraD.getHours() * 60 + agoraD.getMinutes()) * H_HORA / 60}px"></div>`;
+      }
+      return `<div class="coluna" data-dia="${k}">${eventos}${agora}</div>`;
+    }).join('');
+    const horas = Array.from({ length: 24 }, (_, h) => `<div class="hora-rot">${pad(h)}:00</div>`).join('');
+    grade.innerHTML = `<div class="grade-scroll"><div class="grade-inner">
+        <div class="grade-cab"><div></div>${cab}</div>
+        <div class="grade-corpo"><div class="horas">${horas}</div>${colunas}</div>
+      </div></div>`;
+    const scroll = grade.querySelector('.grade-scroll');
+    scroll.scrollTop = rolagem !== null ? rolagem : (agScrollInicial ? 7 * H_HORA : 0);
+    agScrollInicial = false;
+  }
+  const statusComp = (msg, erro) => { const s = $('#statusComp'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
+  function abrirComp(c, novo) {
+    editandoComp = c ? c.id : null;
+    const base = c || { titulo: '', data: (novo && novo.data) || ymd(agRef), inicio: (novo && novo.inicio) || '09:00', fim: (novo && novo.fim) || '10:00', descricao: '', cor: 'azul', aviso: false };
+    $('#compTitulo').textContent = c ? 'Editar compromisso' : 'Novo compromisso';
+    $('#compNome').value = base.titulo;
+    $('#compData').value = base.data;
+    $('#compInicio').value = base.inicio;
+    $('#compFim').value = base.fim;
+    $('#compDesc').value = base.descricao || '';
+    $('#compCor').value = base.cor;
+    $('#compAviso').checked = !!base.aviso;
+    const btnExcluir = $('#btnExcluirComp');
+    btnExcluir.hidden = !c; btnExcluir.dataset.armed = '0'; btnExcluir.textContent = 'Excluir';
+    $('#formCompromisso').hidden = false;
+    statusComp('');
+    $('#compNome').focus();
+  }
+  function fecharComp() { $('#formCompromisso').hidden = true; editandoComp = null; statusComp(''); }
+  $('#btnNovoCompromisso').addEventListener('click', () => abrirComp(null, { data: ymd(agRef), inicio: '09:00', fim: '10:00' }));
+  $('#btnFecharComp').addEventListener('click', fecharComp);
+  $('#agGrade').addEventListener('click', e => {
+    const ev = e.target.closest('.evento');
+    if (ev) { const c = S.compromissos.find(x => x.id === ev.dataset.id); if (c) abrirComp(c); return; }
+    const col = e.target.closest('.coluna');
+    if (col) {
+      const rect = col.getBoundingClientRect();
+      const min = Math.max(0, Math.min(1425, Math.round((e.clientY - rect.top) * 60 / H_HORA / 15) * 15));
+      abrirComp(null, { data: col.dataset.dia, inicio: hmDe(min), fim: hmDe(min + 60) });
+    }
+  });
+  $('#formCompromisso').addEventListener('submit', e => {
+    e.preventDefault();
+    const titulo = $('#compNome').value.trim();
+    const data = $('#compData').value, inicio = $('#compInicio').value, fim = $('#compFim').value;
+    if (!titulo) return statusComp('Dê um título ao compromisso.', true);
+    if (!data || !inicio || !fim) return statusComp('Escolha o dia, o início e o fim.', true);
+    if (inicio >= fim) return statusComp('O fim precisa ser depois do início.', true);
+    const dados = { titulo, data, inicio, fim, descricao: $('#compDesc').value.trim(), cor: $('#compCor').value, aviso: $('#compAviso').checked };
+    if (editandoComp) Object.assign(S.compromissos.find(c => c.id === editandoComp) || {}, dados);
+    else S.compromissos.push({ id: uid(), ...dados });
+    save();
+    const [y, m, d] = data.split('-').map(Number);
+    agRef = new Date(y, m - 1, d); // mostra o dia do compromisso salvo
+    fecharComp(); renderAgendaCal();
+    statusAgenda('Compromisso salvo.');
+  });
+  $('#btnExcluirComp').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para excluir', 'Excluir', () => {
+    S.compromissos = S.compromissos.filter(c => c.id !== editandoComp);
+    save(); fecharComp(); renderAgendaCal();
+    statusAgenda('Compromisso excluído.');
+  }));
+  $('#agAnterior').addEventListener('click', () => { agRef.setDate(agRef.getDate() - (agVista === 'dia' ? 1 : 7)); renderAgendaCal(); });
+  $('#agProximo').addEventListener('click', () => { agRef.setDate(agRef.getDate() + (agVista === 'dia' ? 1 : 7)); renderAgendaCal(); });
+  $('#agHoje').addEventListener('click', () => { agRef = new Date(); agRef.setHours(0, 0, 0, 0); renderAgendaCal(); });
+  $('#agDia').addEventListener('click', () => { agVista = 'dia'; renderAgendaCal(); });
+  $('#agSemana').addEventListener('click', () => { agVista = 'semana'; renderAgendaCal(); });
+  // Avisa no horário dos compromissos marcados com aviso (usa o mesmo alarme dos lembretes).
+  const avisosFeitos = new Set();
+  setInterval(() => {
+    const agora = new Date();
+    const hm = pad(agora.getHours()) + ':' + pad(agora.getMinutes());
+    const k = ymd(agora);
+    S.compromissos.filter(c => c.aviso && c.data === k && c.inicio === hm).forEach(c => {
+      const chave = c.id + ' ' + k + ' ' + hm;
+      if (avisosFeitos.has(chave)) return;
+      avisosFeitos.add(chave);
+      remind(`${c.titulo} · ${c.inicio}–${c.fim}`);
+    });
+  }, 20000);
 
   // ---------- Editar o nome da trilha ----------
   const statusNome = (msg, erro) => { const s = $('#statusNome'); s.textContent = msg; s.className = 'status' + (erro ? ' err' : ''); };
@@ -858,10 +1200,10 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pararAtencao(); });
 
   // Lembrete a cada 20 s, com trava para não repetir no mesmo minuto.
-  function remind() {
+  function remind(corpoFixo) {
     const lista = todos();
     const proximo = lista.find(v => !v.done) || lista[lista.length - 1];
-    const corpo = proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.';
+    const corpo = corpoFixo || (proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.');
     const banner = document.createElement('div');
     banner.className = 'banner';
     banner.innerHTML = `<span><strong style="font-weight:600">Hora de estudar.</strong> ${esc(corpo)}</span>`;
