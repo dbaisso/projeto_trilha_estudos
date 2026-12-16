@@ -6,9 +6,9 @@ test.beforeEach(async ({ page }) => {
   await c.irAba(page, 'links');
 });
 
-test('a aba Links fica ao lado de Tutor', async ({ page }) => {
+test('a aba Bibliografia fica ao lado de Tutor', async ({ page }) => {
   const abas = await page.locator('nav.tabs button').allTextContents();
-  expect(abas.slice(-2)).toEqual(['Tutor', 'Links']);
+  expect(abas.slice(-2)).toEqual(['Tutor', 'Bibliografia']);
 });
 
 test('salva um link com categoria e texto sobre ele, agrupado pela categoria', async ({ page }) => {
