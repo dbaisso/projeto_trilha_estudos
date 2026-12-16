@@ -275,6 +275,20 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
         <div class="row"><button class="btn" id="btnConcluirDia">Concluir estudos de hoje</button></div>
         <div class="status" id="statusDia"></div>
       </div>
+      <div class="section stack" style="margin-top:24px">
+        <h2 style="margin:0">Exportar e importar</h2>
+        <p class="muted" style="margin:0">Salva em um arquivo .csv as trilhas, os vídeos, a bibliografia, os compromissos e o lembrete. Para trazer tudo de volta, importe esse mesmo arquivo.</p>
+        <div class="row">
+          <button class="btn" id="btnExportarCsv">Exportar CSV</button>
+          <label class="btn ghost" for="arqCsv">Importar CSV</label>
+          <input type="file" id="arqCsv" accept=".csv,text/csv" hidden>
+        </div>
+        <div class="row" id="modoCsv" hidden>
+          <button class="btn" id="btnSomarCsv">Somar ao que já existe</button>
+          <button class="btn ghost" id="btnSubstituirCsv">Substituir tudo</button>
+        </div>
+        <div class="status" id="statusCsv"></div>
+      </div>
     </div>
 
     <!-- Trilha aberta -->
@@ -1120,6 +1134,147 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       statusImp('Não consegui importar: ' + err.message + '. Rode o servidor: abra a pasta backend e execute iniciar.sh (Linux/macOS) ou iniciar.bat (Windows).', true);
     }
   });
+
+  // ---------- Exportar e importar CSV ----------
+  const CSV_COLUNAS = ['tipo','trilha','topico','titulo','url','concluido','notas','resumo','palavras_chave','concluido_em','categoria','sobre','criado','data','inicio','fim','descricao','cor','aviso'];
+  const statusCsv = (msg, erro) => { const el = $('#statusCsv'); el.textContent = msg; el.className = 'status' + (erro ? ' err' : ''); };
+  const celulaCsv = v => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+
+  function gerarCsv() {
+    const linhas = [CSV_COLUNAS];
+    const add = obj => linhas.push(CSV_COLUNAS.map(c => obj[c] ?? ''));
+    S.trilhas.forEach(t => {
+      add({ tipo: 'trilha', trilha: t.nome });
+      t.videos.forEach(v => add({ tipo: 'video', trilha: t.nome, topico: v.topic, titulo: v.title, url: v.url,
+        concluido: v.done ? 'sim' : 'nao', notas: v.notes, resumo: v.summary, palavras_chave: v.keywords, concluido_em: v.doneAt }));
+    });
+    S.links.forEach(l => add({ tipo: 'link', categoria: l.categoria, sobre: l.sobre, url: l.url, criado: l.criado }));
+    S.compromissos.forEach(c => add({ tipo: 'compromisso', titulo: c.titulo, data: c.data, inicio: c.inicio, fim: c.fim,
+      descricao: c.descricao, cor: c.cor, aviso: c.aviso ? 'sim' : 'nao' }));
+    if (S.lembrete) add({ tipo: 'lembrete', descricao: S.lembrete });
+    // BOM no começo para o Excel abrir os acentos corretamente.
+    return '﻿' + linhas.map(l => l.map(celulaCsv).join(',')).join('\r\n') + '\r\n';
+  }
+
+  // Lê CSV com aspas, vírgulas e quebras de linha dentro de campos.
+  function lerCsv(texto) {
+    const linhas = []; let linha = [], campo = '', aspas = false;
+    texto = texto.replace(/^﻿/, '');
+    for (let i = 0; i < texto.length; i++) {
+      const ch = texto[i];
+      if (aspas) {
+        if (ch === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else aspas = false; }
+        else campo += ch;
+      } else if (ch === '"') aspas = true;
+      else if (ch === ',') { linha.push(campo); campo = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && texto[i + 1] === '\n') i++;
+        linha.push(campo); linhas.push(linha); linha = []; campo = '';
+      } else campo += ch;
+    }
+    if (campo !== '' || linha.length) { linha.push(campo); linhas.push(linha); }
+    return linhas.filter(l => l.some(c => c.trim() !== ''));
+  }
+
+  function lerRegistrosCsv(texto) {
+    const [cab, ...corpo] = lerCsv(texto);
+    if (!cab || !cab.map(c => c.trim()).includes('tipo')) {
+      throw new Error('Este arquivo não parece ser uma exportação da trilha (falta a coluna "tipo").');
+    }
+    return corpo.map(l => Object.fromEntries(cab.map((c, i) => [c.trim(), l[i] ?? ''])));
+  }
+
+  function montarDadosCsv(registros) {
+    const dados = { trilhas: [], links: [], compromissos: [], lembrete: '' };
+    const trilhaPorNome = nome => {
+      let t = dados.trilhas.find(x => x.nome === nome);
+      if (!t) { t = { id: uid(), nome, videos: [], lastId: null }; dados.trilhas.push(t); }
+      return t;
+    };
+    registros.forEach(r => {
+      if (r.tipo === 'trilha' && r.trilha) trilhaPorNome(r.trilha);
+      else if (r.tipo === 'video' && r.trilha && r.url) {
+        trilhaPorNome(r.trilha).videos.push({ id: uid(), topic: r.topico || 'Geral', title: r.titulo || r.url, url: r.url,
+          done: r.concluido === 'sim', notes: r.notas, summary: r.resumo, keywords: r.palavras_chave, doneAt: r.concluido_em });
+      }
+      else if (r.tipo === 'link' && r.url) dados.links.push({ id: uid(), url: r.url, categoria: r.categoria, sobre: r.sobre, criado: r.criado || ymd(new Date()) });
+      else if (r.tipo === 'compromisso' && r.titulo && r.data) {
+        dados.compromissos.push({ id: uid(), titulo: r.titulo, data: r.data, inicio: r.inicio, fim: r.fim, descricao: r.descricao, cor: r.cor, aviso: r.aviso === 'sim' });
+      }
+      else if (r.tipo === 'lembrete') dados.lembrete = r.descricao || '';
+    });
+    return dados;
+  }
+
+  // Devolve quantos itens novos entraram (no modo "somar", repetidos são ignorados).
+  function aplicarImportacao(dados, modo) {
+    const antes = { t: S.trilhas.length, v: todos().length, l: S.links.length, c: S.compromissos.length };
+    if (modo === 'substituir') {
+      S.trilhas = dados.trilhas; S.links = dados.links; S.compromissos = dados.compromissos;
+      S.lembrete = dados.lembrete; S.ativa = null;
+    } else {
+      dados.trilhas.forEach(nt => {
+        let t = S.trilhas.find(x => x.nome === nt.nome);
+        if (!t) { t = { id: uid(), nome: nt.nome, videos: [], lastId: null }; S.trilhas.push(t); }
+        nt.videos.forEach(v => { if (!t.videos.some(x => x.url === v.url)) t.videos.push(v); });
+      });
+      dados.links.forEach(l => { if (!S.links.some(x => x.url === l.url)) S.links.push(l); });
+      dados.compromissos.forEach(c => {
+        if (!S.compromissos.some(x => x.titulo === c.titulo && x.data === c.data && x.inicio === c.inicio)) S.compromissos.push(c);
+      });
+      if (dados.lembrete) S.lembrete = dados.lembrete;
+    }
+    save(); renderTudo(); renderLinks(); renderAgendaCal(); renderAgenda();
+    return { t: S.trilhas.length - antes.t, v: todos().length - antes.v, l: S.links.length - antes.l, c: S.compromissos.length - antes.c };
+  }
+
+  // Usa o salvamento da visualização quando existir; no GitHub Pages baixa direto.
+  async function baixarCsv(nome, texto) {
+    try {
+      const timeout = new Promise(r => setTimeout(() => r(null), 4000));
+      const dl = window.claude && window.claude.use ? await Promise.race([window.claude.use('downloads'), timeout]) : null;
+      if (dl) { await dl.save({ filename: nome, data: texto }); return 'salvo'; }
+    } catch (e) { if (e && e.code === 'declined') return 'cancelado'; }
+    const url = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return 'baixado';
+  }
+
+  $('#btnExportarCsv').addEventListener('click', async () => {
+    const nome = `trilha-estudo-${ymd(new Date())}.csv`;
+    const r = await baixarCsv(nome, gerarCsv());
+    statusCsv(r === 'cancelado' ? 'Salvamento cancelado.' : `Arquivo ${nome} ${r === 'salvo' ? 'salvo' : 'baixado'}.`);
+  });
+
+  let csvPendente = null;
+  $('#arqCsv').addEventListener('change', async e => {
+    const arq = e.target.files[0];
+    e.target.value = '';
+    if (!arq) return;
+    try {
+      csvPendente = montarDadosCsv(lerRegistrosCsv(await arq.text()));
+      const d = csvPendente;
+      const videos = d.trilhas.reduce((n, t) => n + t.videos.length, 0);
+      $('#modoCsv').hidden = false;
+      statusCsv(`Arquivo lido: ${d.trilhas.length} trilha(s), ${videos} vídeo(s), ${d.links.length} link(s), ${d.compromissos.length} compromisso(s)${d.lembrete ? ' e 1 lembrete' : ''}. Escolha como importar.`);
+    } catch (err) {
+      csvPendente = null; $('#modoCsv').hidden = true;
+      statusCsv(err.message || 'Não foi possível ler o arquivo.', true);
+    }
+  });
+
+  function importarCsv(modo) {
+    if (!csvPendente) return;
+    const r = aplicarImportacao(csvPendente, modo);
+    csvPendente = null; $('#modoCsv').hidden = true;
+    statusCsv(modo === 'substituir'
+      ? 'Dados substituídos pelo arquivo.'
+      : `Importado: ${r.t} trilha(s), ${r.v} vídeo(s), ${r.l} link(s), ${r.c} compromisso(s). Itens repetidos foram ignorados.`);
+  }
+  $('#btnSomarCsv').addEventListener('click', () => importarCsv('somar'));
+  $('#btnSubstituirCsv').addEventListener('click', e => armar(e.currentTarget, 'Clique de novo para substituir', 'Substituir tudo', () => importarCsv('substituir')));
 
   // ---------- Agenda e lembretes ----------
   const notifOK = typeof Notification !== 'undefined';
