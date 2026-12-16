@@ -450,7 +450,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
         <button class="btn ghost" id="btnMostrarPostit">Mostrar post-it agora</button>
       </div>
       <p class="muted" id="proximo"></p>
-      <p class="muted" style="font-size:13px">No horário marcado, aparece um post-it na tela e toca o som. Isso acontece enquanto esta página estiver aberta no navegador. Para o som tocar, clique em algum ponto da página pelo menos uma vez.</p>
+      <p class="muted" style="font-size:13px">No horário marcado, aparece um post-it na tela. Ele não toca som. Isso acontece enquanto esta página estiver aberta no navegador.</p>
     </div>
 
   </section>
@@ -1196,9 +1196,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   }
   $('#btnTestarSom').addEventListener('click', () => { liberarSom(); tocarAlarme(); });
   $('#btnMostrarPostit').addEventListener('click', () => {
-    liberarSom();
     mostrarPostit(S.schedule.texto || 'Hora da sua sessão de estudo.', 'Hora de estudar');
-    tocarAlarme();
   });
   // O título da aba pisca até a pessoa voltar para a página.
   const TITULO = document.title;
@@ -1266,7 +1264,6 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
     const proximo = lista.find(v => !v.done) || lista[lista.length - 1];
     const corpo = corpoFixo || (proximo ? `Próximo: ${proximo.title}` : 'Hora da sua sessão de estudo.');
     mostrarPostit(corpo, 'Hora de estudar');
-    tocarAlarme();
     chamarAtencao();
     if (notifOK && Notification.permission === 'granted') {
       try {

@@ -168,3 +168,29 @@ test('o post-it pode ser arrastado pelo texto, segurando o mouse', async ({ page
   expect(depois.x < antes.x - 100).toBe(true);
   expect(depois.y > antes.y + 150).toBe(true);
 });
+
+test('o post-it não toca som, nem no horário nem no botão de mostrar', async ({ page }) => {
+  // Conta os osciladores criados (cada toque de alarme cria três).
+  await page.addInitScript(() => {
+    window.__sons = 0;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    window.AudioContext = function () {
+      const ctx = new AC();
+      const criar = ctx.createOscillator.bind(ctx);
+      ctx.createOscillator = () => { window.__sons++; return criar(); };
+      return ctx;
+    };
+  });
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '10:00');
+  await page.fill('#textoLembrete', 'Sem som');
+  for (const cb of await page.locator('#dias input').all()) await cb.check();
+  await page.click('#btnSalvarAgenda');
+  await page.click('#btnMostrarPostit');
+  await page.clock.runFor(20_000);
+  await expect(page.locator('.postit')).toHaveCount(2);
+  expect(await page.evaluate(() => window.__sons)).toBe(0);
+});
