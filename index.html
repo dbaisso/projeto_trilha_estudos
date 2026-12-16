@@ -429,6 +429,7 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       </div>
       <div class="row">
         <button class="btn" type="submit" id="btnSalvarComp">Salvar compromisso</button>
+        <button class="btn ghost" type="button" id="btnTestarSom">Testar som do alarme</button>
         <button class="btn ghost" type="button" id="btnExcluirComp" hidden>Excluir</button>
         <button class="btn ghost" type="button" id="btnFecharComp">Fechar</button>
       </div>
@@ -443,8 +444,6 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
       <div class="row">
         <button class="btn" id="btnSalvarLembrete">Salvar lembrete</button>
         <button class="btn ghost" id="btnMostrarPostit">Mostrar post-it agora</button>
-        <button class="btn ghost" id="btnPermissao">Ativar notificações</button>
-        <button class="btn ghost" id="btnTestarSom">Testar som do alarme</button>
       </div>
       <p class="muted" id="proximo"></p>
       <p class="muted" style="font-size:13px">O lembrete aparece como post-it na tela quando você clica em "Mostrar post-it agora". Compromissos marcados com "Avisar no horário" também mostram um post-it no horário.</p>
@@ -1126,18 +1125,11 @@ dialog#popupDia[open]{animation:subirPopup .35s ease-out}
   const notifOK = typeof Notification !== 'undefined';
   function renderAgenda() {
     $('#textoLembrete').value = S.lembrete || '';
-    $('#btnPermissao').hidden = !notifOK || (notifOK && Notification.permission === 'granted');
   }
   $('#btnSalvarLembrete').addEventListener('click', () => {
     S.lembrete = $('#textoLembrete').value.trim();
     save();
     statusAgenda('Lembrete salvo. Use "Mostrar post-it agora" para vê-lo.');
-  });
-  $('#btnPermissao').addEventListener('click', async () => {
-    if (!notifOK) return statusAgenda('Este navegador não suporta notificações.', true);
-    const r = await Notification.requestPermission();
-    statusAgenda(r === 'granted' ? 'Notificações ativadas.' : 'Permissão negada. O aviso aparecerá só dentro da página.', r !== 'granted');
-    renderAgenda();
   });
   function statusAgenda(msg, erro) {
     $('#proximo').textContent = msg;

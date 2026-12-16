@@ -19,6 +19,7 @@ test('o botão de testar som não gera erro na página', async ({ page }) => {
   page.on('pageerror', e => erros.push(e.message));
   await c.abrirPagina(page);
   await c.irAba(page, 'agenda');
+  await page.click('#btnNovoCompromisso');
   await page.click('#btnTestarSom');
   expect(erros).toEqual([]);
 });
