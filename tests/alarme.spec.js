@@ -130,3 +130,41 @@ test('Adiar 10 min faz o post-it voltar depois', async ({ page }) => {
   await expect(page.locator('.postit')).toHaveCount(1);
 });
 
+
+test('o texto escrito no lembrete aparece no post-it no horário', async ({ page }) => {
+  await page.clock.install({ time: HORA_FIXA });
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#hora', '10:00');
+  await page.fill('#textoLembrete', 'Revisar integrais');
+  for (const cb of await page.locator('#dias input').all()) await cb.check();
+  await page.click('#btnSalvarAgenda');
+  await page.clock.runFor(20_000);
+  await expect(page.locator('.postit-corpo')).toHaveText('Revisar integrais');
+});
+
+test('Mostrar post-it agora exibe o post-it com o texto do lembrete', async ({ page }) => {
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.fill('#textoLembrete', 'Estudar física');
+  await page.click('#btnSalvarAgenda');
+  await page.click('#btnMostrarPostit');
+  await expect(page.locator('.postit')).toHaveCount(1);
+  await expect(page.locator('.postit-corpo')).toHaveText('Estudar física');
+});
+
+test('o post-it pode ser arrastado pelo texto, segurando o mouse', async ({ page }) => {
+  await c.abrirPagina(page);
+  await c.irAba(page, 'agenda');
+  await page.click('#btnMostrarPostit');
+  const antes = await page.locator('.postit').boundingBox();
+  const corpo = await page.locator('.postit-corpo').boundingBox();
+  const x = corpo.x + 20, y = corpo.y + 10;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 150, y + 200, { steps: 8 });
+  await page.mouse.up();
+  const depois = await page.locator('.postit').boundingBox();
+  expect(depois.x < antes.x - 100).toBe(true);
+  expect(depois.y > antes.y + 150).toBe(true);
+});

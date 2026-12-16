@@ -113,3 +113,11 @@ test('os dias e o horário escolhidos continuam depois de recarregar', async ({ 
     await expect(page.locator('.evento', { hasText: 'Persistente' })).toHaveCount(1);
   });
 }
+
+test('o texto do lembrete continua depois de recarregar', async ({ page }) => {
+  await page.fill('#textoLembrete', 'Revisar derivadas');
+  await page.click('#btnSalvarAgenda');
+  await page.reload();
+  await c.irAba(page, 'agenda');
+  await expect(page.locator('#textoLembrete')).toHaveValue('Revisar derivadas');
+});
